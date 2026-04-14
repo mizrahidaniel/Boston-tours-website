@@ -173,7 +173,7 @@ describe("admin calendar view model", () => {
     });
   });
 
-  it("falls back to the first available departure and fills empty reservation fields with readable defaults", () => {
+  it("falls back to the first available departure only on initial load and fills empty reservation fields with readable defaults", () => {
     const startsAt = new Date("2026-05-02T14:00:00.000Z").getTime();
 
     const model = buildAdminCalendarModel({
@@ -212,8 +212,6 @@ describe("admin calendar view model", () => {
           session: { id: 701, startsAtUtcMs: startsAt },
         },
       ],
-      selectedDateKey: "2099-01-01",
-      selectedSessionId: 999999,
     });
 
     expect(model.selectedDateKey).toBe(toAdminDateKey(startsAt));
@@ -226,5 +224,35 @@ describe("admin calendar view model", () => {
       createdAtLabel: "Pendiente",
       paidAtLabel: "Pendiente",
     });
+  });
+
+  it("keeps an explicitly selected empty date instead of silently falling back to the first scheduled day", () => {
+    const startsAt = new Date("2026-05-02T14:00:00.000Z").getTime();
+
+    const model = buildAdminCalendarModel({
+      tours: [{ id: 7, name: "Visita guiada por el MIT", meetingPoint: null }],
+      sessions: [
+        {
+          id: 701,
+          tourId: 7,
+          startsAtUtcMs: startsAt,
+          endsAtUtcMs: startsAt + 90 * 60 * 1000,
+          maxAttendees: 12,
+          bookedAttendees: 1,
+          status: "scheduled",
+          meetingPointOverride: null,
+          cancelReason: null,
+          priceOverrideCents: null,
+        },
+      ],
+      bookings: [],
+      selectedDateKey: "2099-01-01",
+      selectedSessionId: 999999,
+    });
+
+    expect(model.selectedDateKey).toBe("2099-01-01");
+    expect(model.selectedDayEvents).toEqual([]);
+    expect(model.selectedSessionId).toBeNull();
+    expect(model.selectedEvent).toBeNull();
   });
 });

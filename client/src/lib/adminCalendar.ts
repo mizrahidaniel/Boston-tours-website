@@ -265,11 +265,9 @@ export function buildAdminCalendarModel(input: {
   }
 
   const days = Array.from(dayMap.values()).sort((left, right) => left.dateKey.localeCompare(right.dateKey));
-  const fallbackDateKey = input.selectedDateKey && dayMap.has(input.selectedDateKey)
-    ? input.selectedDateKey
-    : days[0]?.dateKey ?? null;
-  const selectedDayEvents = fallbackDateKey
-    ? upcomingEvents.filter(event => event.dateKey === fallbackDateKey)
+  const selectedDateKey = input.selectedDateKey ?? days[0]?.dateKey ?? null;
+  const selectedDayEvents = selectedDateKey
+    ? upcomingEvents.filter(event => event.dateKey === selectedDateKey)
     : [];
   const selectedSessionId = input.selectedSessionId && selectedDayEvents.some(event => event.id === input.selectedSessionId)
     ? input.selectedSessionId
@@ -279,7 +277,7 @@ export function buildAdminCalendarModel(input: {
   return {
     days,
     upcomingEvents,
-    selectedDateKey: fallbackDateKey,
+    selectedDateKey,
     selectedSessionId,
     selectedDayEvents,
     selectedEvent,

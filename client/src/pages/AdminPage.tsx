@@ -588,23 +588,34 @@ export default function AdminPage({ section }: AdminPageProps) {
             }}
             className="mx-auto rounded-2xl border"
           />
-          <div className="rounded-2xl bg-muted/40 p-4">
-            <p className="text-sm font-medium text-foreground">
-              {selectedDay ? selectedDay.label : "Selecciona una fecha del calendario para empezar."}
-            </p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {selectedDay
-                ? `${selectedDay.sessionCount} salida(s), ${selectedDay.totalReservations} reserva(s) activas y ${selectedDay.totalAttendees} asistente(s) previstos.`
-                : "Una vez elijas un día, el resto de la pantalla se reducirá solo a esa operación diaria."}
-            </p>
-            {selectedDay ? (
-              <div className="mt-3 flex flex-wrap gap-2">
-                {selectedDay.tourNames.map(name => (
-                  <Badge key={name} variant="secondary">{name}</Badge>
-                ))}
-              </div>
-            ) : null}
-          </div>
+            <div className="rounded-2xl bg-muted/40 p-4">
+              <p className="text-sm font-medium text-foreground">
+                {selectedDay
+                  ? selectedDay.label
+                  : calendarModel.selectedDateKey
+                    ? formatDateKeyLabel(calendarModel.selectedDateKey)
+                    : "Selecciona una fecha del calendario para empezar."}
+              </p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {selectedDay
+                  ? `${selectedDay.sessionCount} salida(s), ${selectedDay.totalReservations} reserva(s) activas y ${selectedDay.totalAttendees} asistente(s) previstos.`
+                  : calendarModel.selectedDateKey
+                    ? "0 salida(s), 0 reserva(s) activas y 0 asistente(s) previstos."
+                    : "Una vez elijas un día, el resto de la pantalla se reducirá solo a esa operación diaria."}
+              </p>
+              {selectedDay ? (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {selectedDay.tourNames.map(name => (
+                    <Badge key={name} variant="secondary">{name}</Badge>
+                  ))}
+                </div>
+              ) : calendarModel.selectedDateKey ? (
+                <div className="mt-3">
+                  <Badge variant="outline">Sin tours programados</Badge>
+                </div>
+              ) : null}
+            </div>
+
         </div>
       </StepCard>
 
