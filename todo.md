@@ -1,0 +1,24 @@
+# Project TODO
+
+- [x] Reconciliar requisitos y arquitectura del sitio de tours en Boston en español
+- [x] Extraer y preparar contenidos, precios, descripciones, datos clave e imágenes de las páginas de Civitatis para el tour del MIT y el tour de Boston
+- [x] Subir y referenciar los activos visuales necesarios mediante URLs aptas para el proyecto
+- [x] Ampliar el proyecto para habilitar pagos con Stripe
+- [x] Diseñar un esquema extensible para tours, salidas programadas, reservas, pagos, cancelaciones, reembolsos y notificaciones
+- [x] Implementar consultas públicas de tours y detalle de salidas con disponibilidad en tiempo real
+- [x] Implementar el flujo de autenticación y áreas de cuenta para usuarios con Manus OAuth
+- [x] Implementar el calendario interactivo por tour con fechas programadas y cupos disponibles
+- [x] Implementar el flujo de reserva con selección de asistentes, control de capacidad máxima y bloqueo automático al agotarse los cupos
+- [x] Integrar Stripe Checkout para cobro seguro y confirmación de pago
+- [x] Aplicar la política de cancelación con reembolso automático si faltan más de 24 horas y sin reembolso dentro de las 24 horas previas
+- [x] Implementar el panel de administración protegido por rol para crear, editar y cancelar salidas; ajustar cupos; revisar reservas; y gestionar reembolsos
+- [ ] Implementar correos automáticos al cliente para confirmaciones de reserva, cancelaciones y estados de reembolso
+- [x] Diseñar y desarrollar una landing page en español con estilo turístico, secciones informativas, testimonios y llamadas a la acción
+- [x] Escribir y ejecutar pruebas de backend y frontend para reservas, capacidad, pagos, cancelaciones y permisos de administrador
+- [ ] Verificar el estado del proyecto y preparar la entrega final con un checkpoint
+- [x] Implementar la integración base de Stripe en el código: creación de Checkout Sessions, archivo de productos/precios y endpoint /api/stripe/webhook con verificación de firma
+- [x] Conectar la capa de pagos de Stripe con la base de datos de reservas para guardar stripeCheckoutSessionId y stripePaymentIntentId desde flujos reales
+- [ ] Mantener desactivados por ahora los correos automáticos al cliente hasta que el usuario disponga de dominio y remitente verificado; reactivar RESEND_API_KEY y RESEND_FROM_EMAIL en una iteración futura
+- [x] Mostrar una confirmación visible tras el checkout exitoso y validar mejor el flujo de Stripe de punta a punta
+- [x] Ampliar el área de cuenta con edición básica del perfil de contacto del viajero
+- [x] Añadir pruebas faltantes para permisos de administrador y comportamiento frontend asociado a checkout/estado de cuenta

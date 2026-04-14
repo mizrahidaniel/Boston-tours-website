@@ -1,11 +1,186 @@
-import { eq } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
-import { ENV } from './_core/env';
+import {
+  bookingCancellations,
+  bookings,
+  InsertBooking,
+  InsertBookingCancellation,
+  InsertNotificationLog,
+  InsertTour,
+  InsertTourSession,
+  InsertUser,
+  notificationLogs,
+  tours,
+  tourSessions,
+  users,
+} from "../drizzle/schema";
+import { ENV } from "./_core/env";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
-// Lazily create the drizzle instance so local tooling can run without a DB.
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function toResultInsertId(result: unknown) {
+  const typed = result as { insertId?: number } | Array<{ insertId?: number }>;
+  if (Array.isArray(typed)) return Number(typed[0]?.insertId ?? 0);
+  return Number(typed.insertId ?? 0);
+}
+
+function buildFutureUtcMs(daysAhead: number, hourUtc: number, minuteUtc: number) {
+  const target = new Date(Date.now() + daysAhead * DAY_MS);
+  target.setUTCHours(hourUtc, minuteUtc, 0, 0);
+  return target.getTime();
+}
+
+const seededTours: Array<InsertTour & { sessions: Array<Omit<InsertTourSession, "tourId">> }> = [
+  {
+    slug: "visita-guiada-mit",
+    name: "Visita guiada por el MIT",
+    shortDescription:
+      "Recorre en español el emblemático campus del MIT y descubre sus edificios, tradiciones e innovación.",
+    fullDescription:
+      "Esta visita guiada por el MIT propone un recorrido a pie por uno de los centros académicos más prestigiosos del mundo. El itinerario incluye el Centro Stata, el Great Dome, Killian Court, el Corredor Infinito, la Capilla del MIT, el Auditorio Kresge y el MIT Media Lab, siguiendo la estructura descriptiva observada en la ficha de Civitatis.",
+    heroImageUrl:
+      "https://d2xsxph8kpxj0f.cloudfront.net/310419663030344068/gymiWeVaJhvwAMKZVf3fG5/mit-hero_ec93af35.jpg",
+    galleryJson: JSON.stringify([
+      "https://d2xsxph8kpxj0f.cloudfront.net/310419663030344068/gymiWeVaJhvwAMKZVf3fG5/mit-hero_ec93af35.jpg",
+      "https://d2xsxph8kpxj0f.cloudfront.net/310419663030344068/gymiWeVaJhvwAMKZVf3fG5/mit-campus_559e297e.jpg",
+      "https://d2xsxph8kpxj0f.cloudfront.net/310419663030344068/gymiWeVaJhvwAMKZVf3fG5/mit-great-dome_09578206.jpg",
+      "https://d2xsxph8kpxj0f.cloudfront.net/310419663030344068/gymiWeVaJhvwAMKZVf3fG5/mit-stata_cf65da8d.jpg",
+      "https://d2xsxph8kpxj0f.cloudfront.net/310419663030344068/gymiWeVaJhvwAMKZVf3fG5/mit-kresge_b5669f55.jpg"
+    ]),
+    highlightsJson: JSON.stringify([
+      "Centro Stata",
+      "Great Dome",
+      "Killian Court",
+      "Corredor Infinito",
+      "Capilla del MIT",
+      "Auditorio Kresge",
+      "MIT Media Lab"
+    ]),
+    itineraryJson: JSON.stringify([
+      "Estación de Kendall/MIT",
+      "Centro Stata",
+      "Great Dome",
+      "Killian Court",
+      "Lobby 7 o Corredor Infinito",
+      "Capilla del MIT",
+      "Auditorio Kresge",
+      "MIT Media Lab"
+    ]),
+    durationMinutes: 90,
+    basePriceCents: 6000,
+    currency: "USD",
+    language: "es",
+    meetingPoint: "Estación de Kendall/MIT",
+    endingPoint: "MIT Media Lab",
+    bookingCutoffHours: 3,
+    freeCancellationHours: 24,
+    sourceUrl: "https://www.civitatis.com/es/boston/visita-guiada-mit/",
+    ratingText: "8,4 / 10",
+    reviewCount: 68,
+    sortOrder: 1,
+    isPublished: 1,
+    sessions: [
+      {
+        startsAtUtcMs: buildFutureUtcMs(2, 19, 0),
+        endsAtUtcMs: buildFutureUtcMs(2, 20, 30),
+        maxAttendees: 18,
+        bookedAttendees: 0,
+        status: "scheduled"
+      },
+      {
+        startsAtUtcMs: buildFutureUtcMs(4, 19, 0),
+        endsAtUtcMs: buildFutureUtcMs(4, 20, 30),
+        maxAttendees: 18,
+        bookedAttendees: 0,
+        status: "scheduled"
+      },
+      {
+        startsAtUtcMs: buildFutureUtcMs(9, 19, 0),
+        endsAtUtcMs: buildFutureUtcMs(9, 20, 30),
+        maxAttendees: 18,
+        bookedAttendees: 0,
+        status: "scheduled"
+      }
+    ]
+  },
+  {
+    slug: "visita-guiada-boston",
+    name: "Visita guiada por Boston",
+    shortDescription:
+      "Explora en español la historia, la arquitectura y los barrios más emblemáticos del centro de Boston.",
+    fullDescription:
+      "El tour por Boston recorre algunos de los principales hitos históricos y urbanos de la ciudad. La propuesta parte de la Biblioteca Pública de Boston y continúa por Copley Square, Commonwealth Avenue, el Jardín Público, Beacon Hill, el Freedom Trail, la Casa del Estado de Massachusetts, la Old South Meeting House, North End y el Paul Revere Mall, en línea con la información observada en la ficha de Civitatis.",
+    heroImageUrl:
+      "https://d2xsxph8kpxj0f.cloudfront.net/310419663030344068/gymiWeVaJhvwAMKZVf3fG5/boston-hero_b6852107.jpg",
+    galleryJson: JSON.stringify([
+      "https://d2xsxph8kpxj0f.cloudfront.net/310419663030344068/gymiWeVaJhvwAMKZVf3fG5/boston-hero_b6852107.jpg",
+      "https://d2xsxph8kpxj0f.cloudfront.net/310419663030344068/gymiWeVaJhvwAMKZVf3fG5/boston-lake_a84e0ccc.jpg",
+      "https://d2xsxph8kpxj0f.cloudfront.net/310419663030344068/gymiWeVaJhvwAMKZVf3fG5/boston-arch_d746b37b.jpg",
+      "https://d2xsxph8kpxj0f.cloudfront.net/310419663030344068/gymiWeVaJhvwAMKZVf3fG5/boston-garden_41bc66f5.jpg",
+      "https://d2xsxph8kpxj0f.cloudfront.net/310419663030344068/gymiWeVaJhvwAMKZVf3fG5/boston-architecture_da32ba35.jpg"
+    ]),
+    highlightsJson: JSON.stringify([
+      "Biblioteca Pública de Boston",
+      "Copley Square",
+      "Commonwealth Avenue",
+      "Jardín Público de Boston",
+      "Beacon Hill",
+      "Freedom Trail",
+      "North End",
+      "Paul Revere Mall"
+    ]),
+    itineraryJson: JSON.stringify([
+      "Biblioteca Pública de Boston",
+      "Copley Square",
+      "Commonwealth Avenue",
+      "Jardín Público de Boston",
+      "Beacon Hill",
+      "Massachusetts State House",
+      "Old South Meeting House",
+      "North End",
+      "Paul Revere Mall"
+    ]),
+    durationMinutes: 150,
+    basePriceCents: 6000,
+    currency: "USD",
+    language: "es",
+    meetingPoint: "Biblioteca Pública de Boston",
+    endingPoint: "Paul Revere Mall",
+    bookingCutoffHours: 3,
+    freeCancellationHours: 24,
+    sourceUrl: "https://www.civitatis.com/es/boston/visita-guiada-boston/",
+    ratingText: "9,8 / 10",
+    reviewCount: 52,
+    sortOrder: 2,
+    isPublished: 1,
+    sessions: [
+      {
+        startsAtUtcMs: buildFutureUtcMs(1, 13, 45),
+        endsAtUtcMs: buildFutureUtcMs(1, 16, 15),
+        maxAttendees: 20,
+        bookedAttendees: 0,
+        status: "scheduled"
+      },
+      {
+        startsAtUtcMs: buildFutureUtcMs(3, 13, 45),
+        endsAtUtcMs: buildFutureUtcMs(3, 16, 15),
+        maxAttendees: 20,
+        bookedAttendees: 0,
+        status: "scheduled"
+      },
+      {
+        startsAtUtcMs: buildFutureUtcMs(8, 13, 45),
+        endsAtUtcMs: buildFutureUtcMs(8, 16, 15),
+        maxAttendees: 20,
+        bookedAttendees: 0,
+        status: "scheduled"
+      }
+    ]
+  }
+];
+
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
@@ -16,6 +191,24 @@ export async function getDb() {
     }
   }
   return _db;
+}
+
+export async function ensureSeedData() {
+  const db = await getDb();
+  if (!db) return;
+
+  const existingTours = await db.select().from(tours).limit(1);
+  if (existingTours.length > 0) return;
+
+  for (const seed of seededTours) {
+    const { sessions, ...tourValues } = seed;
+    const result = await db.insert(tours).values(tourValues);
+    const tourId = toResultInsertId(result);
+
+    for (const session of sessions) {
+      await db.insert(tourSessions).values({ ...session, tourId });
+    }
+  }
 }
 
 export async function upsertUser(user: InsertUser): Promise<void> {
@@ -29,64 +222,252 @@ export async function upsertUser(user: InsertUser): Promise<void> {
     return;
   }
 
-  try {
-    const values: InsertUser = {
-      openId: user.openId,
-    };
-    const updateSet: Record<string, unknown> = {};
+  const values: InsertUser = { openId: user.openId };
+  const updateSet: Record<string, unknown> = {};
+  const textFields = ["name", "email", "loginMethod", "stripeCustomerId"] as const;
+  type TextField = (typeof textFields)[number];
 
-    const textFields = ["name", "email", "loginMethod"] as const;
-    type TextField = (typeof textFields)[number];
+  const assignNullable = (field: TextField) => {
+    const value = user[field];
+    if (value === undefined) return;
+    const normalized = value ?? null;
+    values[field] = normalized;
+    updateSet[field] = normalized;
+  };
 
-    const assignNullable = (field: TextField) => {
-      const value = user[field];
-      if (value === undefined) return;
-      const normalized = value ?? null;
-      values[field] = normalized;
-      updateSet[field] = normalized;
-    };
+  textFields.forEach(assignNullable);
 
-    textFields.forEach(assignNullable);
-
-    if (user.lastSignedIn !== undefined) {
-      values.lastSignedIn = user.lastSignedIn;
-      updateSet.lastSignedIn = user.lastSignedIn;
-    }
-    if (user.role !== undefined) {
-      values.role = user.role;
-      updateSet.role = user.role;
-    } else if (user.openId === ENV.ownerOpenId) {
-      values.role = 'admin';
-      updateSet.role = 'admin';
-    }
-
-    if (!values.lastSignedIn) {
-      values.lastSignedIn = new Date();
-    }
-
-    if (Object.keys(updateSet).length === 0) {
-      updateSet.lastSignedIn = new Date();
-    }
-
-    await db.insert(users).values(values).onDuplicateKeyUpdate({
-      set: updateSet,
-    });
-  } catch (error) {
-    console.error("[Database] Failed to upsert user:", error);
-    throw error;
+  if (user.lastSignedIn !== undefined) {
+    values.lastSignedIn = user.lastSignedIn;
+    updateSet.lastSignedIn = user.lastSignedIn;
   }
+  if (user.role !== undefined) {
+    values.role = user.role;
+    updateSet.role = user.role;
+  } else if (user.openId === ENV.ownerOpenId) {
+    values.role = "admin";
+    updateSet.role = "admin";
+  }
+
+  if (!values.lastSignedIn) values.lastSignedIn = new Date();
+  if (Object.keys(updateSet).length === 0) updateSet.lastSignedIn = new Date();
+
+  await db.insert(users).values(values).onDuplicateKeyUpdate({ set: updateSet });
 }
 
 export async function getUserByOpenId(openId: string) {
   const db = await getDb();
-  if (!db) {
-    console.warn("[Database] Cannot get user: database not available");
-    return undefined;
-  }
-
+  if (!db) return undefined;
   const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
-
-  return result.length > 0 ? result[0] : undefined;
+  return result[0];
 }
 
-// TODO: add feature queries here as your schema grows.
+export async function getUserById(userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+  return result[0];
+}
+
+export async function updateUserStripeCustomerId(userId: number, stripeCustomerId: string) {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(users).set({ stripeCustomerId }).where(eq(users.id, userId));
+}
+
+export async function updateUserProfile(userId: number, input: { name?: string | null; email?: string | null }) {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  await db
+    .update(users)
+    .set({
+      name: input.name ?? null,
+      email: input.email ?? null,
+    })
+    .where(eq(users.id, userId));
+
+  return getUserById(userId);
+}
+
+export async function listPublishedTours() {
+  await ensureSeedData();
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(tours).where(eq(tours.isPublished, 1)).orderBy(asc(tours.sortOrder), asc(tours.id));
+}
+
+export async function getPublishedTourBySlug(slug: string) {
+  await ensureSeedData();
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(tours).where(and(eq(tours.slug, slug), eq(tours.isPublished, 1))).limit(1);
+  return result[0];
+}
+
+export async function getTourById(tourId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(tours).where(eq(tours.id, tourId)).limit(1);
+  return result[0];
+}
+
+export async function listUpcomingSessionsByTourId(tourId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db
+    .select()
+    .from(tourSessions)
+    .where(and(eq(tourSessions.tourId, tourId), gt(tourSessions.startsAtUtcMs, Date.now()), inArray(tourSessions.status, ["scheduled", "sold_out"])))
+    .orderBy(asc(tourSessions.startsAtUtcMs));
+}
+
+export async function getSessionById(sessionId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(tourSessions).where(eq(tourSessions.id, sessionId)).limit(1);
+  return result[0];
+}
+
+export async function listAdminSessions() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(tourSessions).orderBy(asc(tourSessions.startsAtUtcMs));
+}
+
+export async function createSession(input: InsertTourSession) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(tourSessions).values(input);
+  const id = toResultInsertId(result);
+  const created = await db.select().from(tourSessions).where(eq(tourSessions.id, id)).limit(1);
+  return created[0];
+}
+
+export async function updateSession(sessionId: number, values: Partial<InsertTourSession>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  await db.update(tourSessions).set(values).where(eq(tourSessions.id, sessionId));
+  const updated = await db.select().from(tourSessions).where(eq(tourSessions.id, sessionId)).limit(1);
+  return updated[0];
+}
+
+export async function reserveSessionCapacity(sessionId: number, attendeeCount: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const session = await getSessionById(sessionId);
+  if (!session) throw new Error("Session not found");
+  if (session.status === "canceled" || session.status === "completed") {
+    throw new Error("La salida ya no está disponible para reservar.");
+  }
+
+  const nextBooked = session.bookedAttendees + attendeeCount;
+  if (nextBooked > session.maxAttendees) {
+    throw new Error("No hay plazas suficientes para esta salida.");
+  }
+
+  await db.update(tourSessions).set({ bookedAttendees: nextBooked, status: nextBooked >= session.maxAttendees ? "sold_out" : "scheduled" }).where(eq(tourSessions.id, sessionId));
+}
+
+export async function releaseSessionCapacity(sessionId: number, attendeeCount: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const session = await getSessionById(sessionId);
+  if (!session) return;
+
+  const nextBooked = Math.max(0, session.bookedAttendees - attendeeCount);
+  await db.update(tourSessions).set({
+    bookedAttendees: nextBooked,
+    status: session.status === "canceled" || session.status === "completed"
+      ? session.status
+      : nextBooked >= session.maxAttendees
+        ? "sold_out"
+        : "scheduled",
+  }).where(eq(tourSessions.id, sessionId));
+}
+
+export async function createPendingBooking(input: InsertBooking) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(bookings).values(input);
+  const bookingId = toResultInsertId(result);
+  const created = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1);
+  return created[0];
+}
+
+export async function updateBooking(bookingId: number, values: Partial<InsertBooking>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  await db.update(bookings).set(values).where(eq(bookings.id, bookingId));
+  const updated = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1);
+  return updated[0];
+}
+
+export async function getBookingById(bookingId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1);
+  return result[0];
+}
+
+export async function getBookingByCheckoutSessionId(checkoutSessionId: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(bookings).where(eq(bookings.stripeCheckoutSessionId, checkoutSessionId)).limit(1);
+  return result[0];
+}
+
+export async function listBookingsForUser(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(bookings).where(eq(bookings.userId, userId)).orderBy(desc(bookings.createdAt));
+}
+
+export async function listBookingsForAdmin() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(bookings).orderBy(desc(bookings.createdAt));
+}
+
+export async function createCancellationRecord(input: InsertBookingCancellation) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(bookingCancellations).values(input);
+  const id = toResultInsertId(result);
+  const created = await db.select().from(bookingCancellations).where(eq(bookingCancellations.id, id)).limit(1);
+  return created[0];
+}
+
+export async function updateCancellation(cancellationId: number, values: Partial<InsertBookingCancellation>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  await db.update(bookingCancellations).set(values).where(eq(bookingCancellations.id, cancellationId));
+  const updated = await db.select().from(bookingCancellations).where(eq(bookingCancellations.id, cancellationId)).limit(1);
+  return updated[0];
+}
+
+export async function getCancellationById(cancellationId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(bookingCancellations).where(eq(bookingCancellations.id, cancellationId)).limit(1);
+  return result[0];
+}
+
+export async function listCancellationRequests() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(bookingCancellations).orderBy(desc(bookingCancellations.requestedAt));
+}
+
+export async function logNotification(input: InsertNotificationLog) {
+  const db = await getDb();
+  if (!db) return;
+  await db.insert(notificationLogs).values(input);
+}
+
+export async function countActiveBookingsForSession(sessionId: number) {
+  const db = await getDb();
+  if (!db) return 0;
+  const result = await db.select({ count: sql<number>`count(*)` }).from(bookings).where(and(eq(bookings.sessionId, sessionId), inArray(bookings.status, ["pending_payment", "confirmed", "cancellation_requested"])));
+  return Number(result[0]?.count ?? 0);
+}

@@ -1,0 +1,303 @@
+import { useAuth } from "@/_core/hooks/useAuth";
+import { Calendar } from "@/components/ui/calendar";
+import { Button } from "@/components/ui/button";
+import { trpc } from "@/lib/trpc";
+import { getLoginUrl } from "@/const";
+import { ArrowLeft, CalendarDays, Clock3, Loader2, MapPin, Users } from "lucide-react";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+
+function toDateKey(timestamp: number) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(timestamp));
+}
+
+function formatPrice(cents: number, currency: string) {
+  return new Intl.NumberFormat("es-ES", {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 0,
+  }).format(cents / 100);
+}
+
+function formatDateTime(timestamp: number) {
+  return new Date(timestamp).toLocaleString("es-ES", {
+    dateStyle: "full",
+    timeStyle: "short",
+    timeZone: "America/New_York",
+  });
+}
+
+export default function TourPage({ slug }: { slug: string }) {
+  const { user, isAuthenticated } = useAuth();
+  const { data: tour, isLoading } = trpc.tours.bySlug.useQuery({ slug });
+  const createCheckout = trpc.bookings.createCheckout.useMutation({
+    onSuccess: data => {
+      if (!data.checkoutUrl) {
+        toast.error("No se recibió la URL de pago.");
+        return;
+      }
+      toast.success("Abriendo el pago seguro en una nueva pestaña.");
+      window.open(data.checkoutUrl, "_blank", "noopener,noreferrer");
+    },
+    onError: error => toast.error(error.message),
+  });
+
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>();
+  const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null);
+  const [attendeeCount, setAttendeeCount] = useState(1);
+  const [customerName, setCustomerName] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
+  const [attendeeNotes, setAttendeeNotes] = useState("");
+
+  const sessionsByDate = useMemo(() => {
+    const map = new Map<string, Array<any>>();
+    tour?.sessions.forEach(session => {
+      const key = toDateKey(session.startsAtUtcMs);
+      const current = map.get(key) ?? [];
+      current.push(session);
+      map.set(key, current);
+    });
+    return map;
+  }, [tour]);
+
+  const selectedSessions = useMemo(() => {
+    if (!selectedDate) return [];
+    return sessionsByDate.get(toDateKey(selectedDate.getTime())) ?? [];
+  }, [selectedDate, sessionsByDate]);
+
+  const selectedSession = useMemo(
+    () => selectedSessions.find(session => session.id === selectedSessionId) ?? selectedSessions[0],
+    [selectedSessionId, selectedSessions],
+  );
+
+  if (isLoading || !tour) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background text-foreground">
+        <Loader2 className="h-6 w-6 animate-spin" />
+      </div>
+    );
+  }
+
+  const availableDateKeys = new Set(tour.sessions.map(session => toDateKey(session.startsAtUtcMs)));
+  const disabledDays = (date: Date) => !availableDateKeys.has(toDateKey(date.getTime()));
+  const unitPrice = selectedSession?.priceOverrideCents ?? tour.basePriceCents;
+  const totalPrice = unitPrice * attendeeCount;
+
+  return (
+    <div className="min-h-screen bg-[linear-gradient(180deg,#f7efe4_0%,#fffdf9_45%,#f4f7fb_100%)] text-foreground">
+      <header className="border-b border-black/5 bg-white/80 backdrop-blur">
+        <div className="container flex h-16 items-center justify-between gap-4">
+          <a href="/" className="text-sm font-semibold tracking-[0.24em] text-slate-700">TOURS EN BOSTON</a>
+          <div className="flex items-center gap-3">
+            <a href="/" className="text-sm text-muted-foreground hover:text-foreground">Inicio</a>
+            <a href="/cuenta" className="text-sm text-muted-foreground hover:text-foreground">Mi cuenta</a>
+            {user?.role === "admin" ? <a href="/admin" className="text-sm text-muted-foreground hover:text-foreground">Admin</a> : null}
+          </div>
+        </div>
+      </header>
+
+      <main className="container py-8 md:py-12">
+        <a href="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="h-4 w-4" />
+          Volver a la portada
+        </a>
+
+        <section className="mt-6 grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
+          <div className="space-y-6">
+            <div className="overflow-hidden rounded-[2rem] border border-white/70 bg-white shadow-[0_30px_80px_rgba(15,23,42,0.12)]">
+              <img src={tour.heroImageUrl} alt={tour.name} className="h-[340px] w-full object-cover md:h-[460px]" />
+            </div>
+
+            <div className="grid gap-4 rounded-[2rem] border border-black/5 bg-white/90 p-8 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-amber-800">
+                  {tour.ratingText} · {tour.reviewCount} opiniones
+                </span>
+                <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-sky-800">
+                  Guía en español
+                </span>
+              </div>
+              <h1 className="text-4xl font-semibold tracking-tight text-slate-950 md:text-5xl">{tour.name}</h1>
+              <p className="max-w-3xl text-lg leading-8 text-slate-600">{tour.fullDescription}</p>
+              <div className="grid gap-4 md:grid-cols-3">
+                <div className="rounded-2xl bg-slate-50 p-4">
+                  <div className="flex items-center gap-2 text-sm font-medium text-slate-900"><Clock3 className="h-4 w-4" /> Duración</div>
+                  <p className="mt-2 text-sm text-slate-600">{Math.floor(tour.durationMinutes / 60)}h {tour.durationMinutes % 60}m</p>
+                </div>
+                <div className="rounded-2xl bg-slate-50 p-4">
+                  <div className="flex items-center gap-2 text-sm font-medium text-slate-900"><MapPin className="h-4 w-4" /> Punto de encuentro</div>
+                  <p className="mt-2 text-sm text-slate-600">{tour.meetingPoint}</p>
+                </div>
+                <div className="rounded-2xl bg-slate-50 p-4">
+                  <div className="flex items-center gap-2 text-sm font-medium text-slate-900"><Users className="h-4 w-4" /> Precio</div>
+                  <p className="mt-2 text-sm text-slate-600">Desde {formatPrice(tour.basePriceCents, tour.currency)} por persona</p>
+                </div>
+              </div>
+            </div>
+
+            <section className="grid gap-4 md:grid-cols-2">
+              <div className="rounded-[2rem] border border-black/5 bg-white p-8 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+                <h2 className="text-2xl font-semibold text-slate-950">Lo más destacado</h2>
+                <ul className="mt-4 space-y-3 text-slate-600">
+                  {tour.highlights.map((item: string) => (
+                    <li key={item} className="rounded-2xl bg-slate-50 px-4 py-3">{item}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="rounded-[2rem] border border-black/5 bg-white p-8 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+                <h2 className="text-2xl font-semibold text-slate-950">Itinerario de referencia</h2>
+                <ol className="mt-4 space-y-3 text-slate-600">
+                  {tour.itinerary.map((item: string, index: number) => (
+                    <li key={`${item}-${index}`} className="flex gap-3 rounded-2xl bg-slate-50 px-4 py-3">
+                      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs text-white">{index + 1}</span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </section>
+
+            <section className="rounded-[2rem] border border-black/5 bg-white p-8 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+              <h2 className="text-2xl font-semibold text-slate-950">Galería</h2>
+              <div className="mt-6 grid gap-4 md:grid-cols-2">
+                {tour.gallery.map((image: string) => (
+                  <img key={image} src={image} alt={tour.name} className="h-56 w-full rounded-[1.5rem] object-cover" />
+                ))}
+              </div>
+            </section>
+          </div>
+
+          <aside className="h-fit rounded-[2rem] border border-black/5 bg-white p-6 shadow-[0_30px_80px_rgba(15,23,42,0.12)] lg:sticky lg:top-6">
+            <div className="flex items-center gap-2 text-sm font-medium text-slate-500">
+              <CalendarDays className="h-4 w-4" /> Reserva tu fecha
+            </div>
+            <h2 className="mt-2 text-2xl font-semibold text-slate-950">Selecciona una salida</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Consulta disponibilidad real, elige el número de asistentes y completa el pago seguro con Stripe.
+            </p>
+
+            <div className="mt-6 rounded-[1.5rem] border bg-slate-50 p-3">
+              <Calendar mode="single" selected={selectedDate} onSelect={date => {
+                setSelectedDate(date);
+                setSelectedSessionId(null);
+              }} disabled={disabledDays} className="mx-auto" />
+            </div>
+
+            <div className="mt-6 space-y-3">
+              <h3 className="text-sm font-semibold uppercase tracking-[0.16em] text-slate-500">Horarios disponibles</h3>
+              {selectedSessions.length === 0 ? (
+                <p className="rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600">Selecciona un día habilitado en el calendario.</p>
+              ) : (
+                selectedSessions.map(session => {
+                  const isSelected = (selectedSession?.id ?? session.id) === session.id;
+                  const soldOut = session.availableSpots <= 0 || session.status === "sold_out";
+                  return (
+                    <button
+                      key={session.id}
+                      type="button"
+                      onClick={() => setSelectedSessionId(session.id)}
+                      className={`w-full rounded-2xl border px-4 py-3 text-left transition ${isSelected ? "border-slate-950 bg-slate-950 text-white" : "border-black/8 bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div>
+                          <div className="font-medium">{formatDateTime(session.startsAtUtcMs)}</div>
+                          <div className={`text-sm ${isSelected ? "text-white/80" : "text-slate-500"}`}>
+                            {soldOut ? "Sin plazas" : `${session.availableSpots} plazas disponibles`}
+                          </div>
+                        </div>
+                        <div className="text-sm font-semibold">{formatPrice(session.priceOverrideCents ?? tour.basePriceCents, tour.currency)}</div>
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="mt-6 space-y-4 rounded-[1.5rem] bg-slate-50 p-4">
+              <div>
+                <label className="text-sm font-medium text-slate-700">Número de asistentes</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={10}
+                  value={attendeeCount}
+                  onChange={event => setAttendeeCount(Math.max(1, Math.min(10, Number(event.target.value) || 1)))}
+                  className="mt-2 w-full rounded-2xl border bg-white px-4 py-3"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-slate-700">Nombre para la reserva</label>
+                <input
+                  value={customerName}
+                  onChange={event => setCustomerName(event.target.value)}
+                  placeholder={user?.name ?? "Nombre y apellidos"}
+                  className="mt-2 w-full rounded-2xl border bg-white px-4 py-3"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-slate-700">Correo de contacto</label>
+                <input
+                  type="email"
+                  value={customerEmail}
+                  onChange={event => setCustomerEmail(event.target.value)}
+                  placeholder={user?.email ?? "correo@ejemplo.com"}
+                  className="mt-2 w-full rounded-2xl border bg-white px-4 py-3"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-slate-700">Notas opcionales</label>
+                <textarea
+                  value={attendeeNotes}
+                  onChange={event => setAttendeeNotes(event.target.value)}
+                  rows={3}
+                  className="mt-2 w-full rounded-2xl border bg-white px-4 py-3"
+                  placeholder="Ej.: viajo con niños, necesidades de accesibilidad, etc."
+                />
+              </div>
+            </div>
+
+            <div className="mt-6 rounded-[1.5rem] bg-slate-950 p-5 text-white">
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-white/70">Total estimado</span>
+                <span className="text-2xl font-semibold">{formatPrice(totalPrice, tour.currency)}</span>
+              </div>
+              <p className="mt-3 text-sm leading-6 text-white/70">
+                Cancelación gratuita con reembolso completo hasta 24 horas antes del inicio. Después de ese plazo, solo se registra la solicitud sin reembolso.
+              </p>
+              {!isAuthenticated ? (
+                <Button className="mt-5 w-full" onClick={() => { window.location.href = getLoginUrl(); }}>
+                  Inicia sesión para reservar
+                </Button>
+              ) : (
+                <Button
+                  className="mt-5 w-full"
+                  disabled={!selectedSession || selectedSession.availableSpots <= 0 || createCheckout.isPending}
+                  onClick={() => {
+                    if (!selectedSession) {
+                      toast.error("Selecciona una fecha y horario antes de continuar.");
+                      return;
+                    }
+                    createCheckout.mutate({
+                      sessionId: selectedSession.id,
+                      attendeeCount,
+                      customerName: customerName || undefined,
+                      customerEmail: customerEmail || undefined,
+                      attendeeNotes: attendeeNotes || undefined,
+                    });
+                  }}
+                >
+                  {createCheckout.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Pagar y reservar"}
+                </Button>
+              )}
+            </div>
+          </aside>
+        </section>
+      </main>
+    </div>
+  );
+}

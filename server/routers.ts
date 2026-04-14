@@ -1,28 +1,477 @@
+import { TRPCError } from "@trpc/server";
+import { z } from "zod";
+import { nanoid } from "nanoid";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router } from "./_core/trpc";
+import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import {
+  createCancellationRecord,
+  createPendingBooking,
+  createSession,
+  ensureSeedData,
+  getBookingById,
+  getCancellationById,
+  getPublishedTourBySlug,
+  getSessionById,
+  getTourById,
+  getUserById,
+  listAdminSessions,
+  listBookingsForAdmin,
+  listBookingsForUser,
+  listCancellationRequests,
+  listPublishedTours,
+  listUpcomingSessionsByTourId,
+  releaseSessionCapacity,
+  reserveSessionCapacity,
+  updateBooking,
+  updateCancellation,
+  updateSession,
+  updateUserProfile,
+  updateUserStripeCustomerId,
+} from "./db";
+import { buildCheckoutLineItem, getSessionUnitAmount } from "./products";
+import { sendCustomerEmail, notifyOwnerAboutBooking } from "./notifications";
+import { getStripeClient } from "./stripe";
+import { isBookingOpen, isEligibleForFreeCancellation } from "./policies";
+
+const sessionInputSchema = z.object({
+  tourId: z.number().int().positive(),
+  startsAtUtcMs: z.number().int().positive(),
+  endsAtUtcMs: z.number().int().positive(),
+  maxAttendees: z.number().int().min(1).max(100),
+  priceOverrideCents: z.number().int().positive().nullable().optional(),
+  meetingPointOverride: z.string().trim().max(500).nullable().optional(),
+});
+
+function parseJsonArray(value: string) {
+  try {
+    return JSON.parse(value) as string[];
+  } catch {
+    return [];
+  }
+}
+
+function getOrigin(req: { headers: Record<string, unknown> }) {
+  const origin = req.headers.origin;
+  return typeof origin === "string" && origin.length > 0 ? origin : "http://localhost:3000";
+}
+
+function bookingDateLabel(startsAtUtcMs: number) {
+  return new Date(startsAtUtcMs).toLocaleString("es-ES", {
+    dateStyle: "full",
+    timeStyle: "short",
+    timeZone: "America/New_York",
+  });
+}
+
+async function enrichBookings(bookings: Awaited<ReturnType<typeof listBookingsForUser>>) {
+  const enriched = [];
+  for (const booking of bookings) {
+    const [tour, session] = await Promise.all([
+      getTourById(booking.tourId),
+      getSessionById(booking.sessionId),
+    ]);
+    enriched.push({ booking, tour, session });
+  }
+  return enriched;
+}
 
 export const appRouter = router({
-    // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
-      return {
-        success: true,
-      } as const;
+      return { success: true } as const;
     }),
+    updateProfile: protectedProcedure
+      .input(
+        z.object({
+          name: z.string().trim().min(2).max(120),
+          email: z.string().trim().email(),
+        }),
+      )
+      .mutation(async ({ ctx, input }) => {
+        const updatedUser = await updateUserProfile(ctx.user.id, {
+          name: input.name,
+          email: input.email,
+        });
+        if (!updatedUser) {
+          throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "No se pudo actualizar el perfil." });
+        }
+        return updatedUser;
+      }),
   }),
+  tours: router({
+    list: publicProcedure.query(async () => {
+      await ensureSeedData();
+      const records = await listPublishedTours();
+      const result = [];
+      for (const tour of records) {
+        const sessions = await listUpcomingSessionsByTourId(tour.id);
+        result.push({
+          ...tour,
+          gallery: parseJsonArray(tour.galleryJson),
+          highlights: parseJsonArray(tour.highlightsJson),
+          itinerary: parseJsonArray(tour.itineraryJson),
+          nextSessions: sessions.slice(0, 3).map(session => ({
+            ...session,
+            availableSpots: Math.max(0, session.maxAttendees - session.bookedAttendees),
+          })),
+        });
+      }
+      return result;
+    }),
+    bySlug: publicProcedure
+      .input(z.object({ slug: z.string().trim().min(1) }))
+      .query(async ({ input }) => {
+        await ensureSeedData();
+        const tour = await getPublishedTourBySlug(input.slug);
+        if (!tour) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Tour no encontrado." });
+        }
 
-  // TODO: add feature routers here, e.g.
-  // todo: router({
-  //   list: protectedProcedure.query(({ ctx }) =>
-  //     db.getUserTodos(ctx.user.id)
-  //   ),
-  // }),
+        const sessions = await listUpcomingSessionsByTourId(tour.id);
+        return {
+          ...tour,
+          gallery: parseJsonArray(tour.galleryJson),
+          highlights: parseJsonArray(tour.highlightsJson),
+          itinerary: parseJsonArray(tour.itineraryJson),
+          sessions: sessions.map(session => ({
+            ...session,
+            availableSpots: Math.max(0, session.maxAttendees - session.bookedAttendees),
+          })),
+        };
+      }),
+  }),
+  bookings: router({
+    mine: protectedProcedure.query(async ({ ctx }) => {
+      const records = await listBookingsForUser(ctx.user.id);
+      return enrichBookings(records);
+    }),
+    createCheckout: protectedProcedure
+      .input(
+        z.object({
+          sessionId: z.number().int().positive(),
+          attendeeCount: z.number().int().min(1).max(10),
+          customerName: z.string().trim().min(2).max(120).optional(),
+          customerEmail: z.string().trim().email().optional(),
+          attendeeNotes: z.string().trim().max(1000).optional(),
+        }),
+      )
+      .mutation(async ({ ctx, input }) => {
+        const session = await getSessionById(input.sessionId);
+        if (!session) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "La salida seleccionada no existe." });
+        }
+
+        const [tour, user] = await Promise.all([
+          getTourById(session.tourId),
+          getUserById(ctx.user.id),
+        ]);
+        if (!tour || !user) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "No se pudo preparar la reserva." });
+        }
+
+        if (!isBookingOpen(session.startsAtUtcMs, tour.bookingCutoffHours)) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "La reserva para esta salida ya está cerrada." });
+        }
+
+        const customerEmail = input.customerEmail || user.email || undefined;
+        if (!customerEmail) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Necesitamos un correo electrónico para completar la reserva.",
+          });
+        }
+
+        await reserveSessionCapacity(session.id, input.attendeeCount);
+
+        const unitAmount = getSessionUnitAmount(tour, session);
+        const booking = await createPendingBooking({
+          publicReference: `BOS-${nanoid(10).toUpperCase()}`,
+          userId: ctx.user.id,
+          tourId: tour.id,
+          sessionId: session.id,
+          attendeeCount: input.attendeeCount,
+          totalPriceCents: unitAmount * input.attendeeCount,
+          currency: tour.currency,
+          status: "pending_payment",
+          customerName: input.customerName || user.name || "",
+          customerEmail,
+          attendeeNotes: input.attendeeNotes,
+        });
+
+        const stripe = getStripeClient();
+        const origin = getOrigin(ctx.req as unknown as { headers: Record<string, unknown> });
+        let stripeCustomerId = user.stripeCustomerId || undefined;
+
+        try {
+          if (!stripeCustomerId) {
+            const customer = await stripe.customers.create({
+              email: customerEmail,
+              name: input.customerName || user.name || undefined,
+              metadata: {
+                user_id: String(ctx.user.id),
+              },
+            });
+            stripeCustomerId = customer.id;
+            await updateUserStripeCustomerId(ctx.user.id, customer.id);
+          }
+
+          const checkoutSession = await stripe.checkout.sessions.create({
+            mode: "payment",
+            allow_promotion_codes: true,
+            line_items: [buildCheckoutLineItem({ tour, session, attendeeCount: input.attendeeCount })],
+            customer: stripeCustomerId,
+            customer_email: stripeCustomerId ? undefined : customerEmail,
+            client_reference_id: ctx.user.id.toString(),
+            metadata: {
+              booking_id: String(booking.id),
+              user_id: String(ctx.user.id),
+              customer_email: customerEmail,
+              customer_name: input.customerName || user.name || "",
+              session_id: String(session.id),
+              tour_slug: tour.slug,
+            },
+            success_url: `${origin}/cuenta?checkout=success&booking=${booking.publicReference}`,
+            cancel_url: `${origin}/tour/${tour.slug}?checkout=cancelled`,
+          });
+
+          await updateBooking(booking.id, { stripeCheckoutSessionId: checkoutSession.id });
+
+          return {
+            checkoutUrl: checkoutSession.url,
+            bookingReference: booking.publicReference,
+          };
+        } catch (error) {
+          await releaseSessionCapacity(session.id, input.attendeeCount);
+          await updateBooking(booking.id, { status: "canceled_no_refund" });
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: error instanceof Error ? error.message : "No se pudo iniciar el pago.",
+          });
+        }
+      }),
+    requestCancellation: protectedProcedure
+      .input(
+        z.object({
+          bookingId: z.number().int().positive(),
+          reason: z.string().trim().max(1000).optional(),
+        }),
+      )
+      .mutation(async ({ ctx, input }) => {
+        const booking = await getBookingById(input.bookingId);
+        if (!booking || booking.userId !== ctx.user.id) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Reserva no encontrada." });
+        }
+        if (booking.status !== "confirmed") {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Esta reserva no puede cancelarse en su estado actual.",
+          });
+        }
+
+        const [tour, session, user] = await Promise.all([
+          getTourById(booking.tourId),
+          getSessionById(booking.sessionId),
+          getUserById(booking.userId),
+        ]);
+        if (!tour || !session || !user) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "No se pudo procesar la cancelación." });
+        }
+
+        const eligibleForRefund = isEligibleForFreeCancellation(
+          session.startsAtUtcMs,
+          tour.freeCancellationHours,
+        );
+
+        if (eligibleForRefund) {
+          if (!booking.stripePaymentIntentId) {
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: "No se encontró el pago asociado a esta reserva.",
+            });
+          }
+
+          const stripe = getStripeClient();
+          const refund = await stripe.refunds.create({
+            payment_intent: booking.stripePaymentIntentId,
+            reason: "requested_by_customer",
+            metadata: {
+              booking_id: String(booking.id),
+              user_id: String(booking.userId),
+            },
+          });
+
+          await createCancellationRecord({
+            bookingId: booking.id,
+            requestedByUserId: booking.userId,
+            requestReason: input.reason,
+            eligibleForRefund: 1,
+            refundStatus: refund.status === "succeeded" ? "succeeded" : "pending",
+            refundAmountCents: booking.totalPriceCents,
+            stripeRefundId: refund.id,
+            resolvedAt: new Date(),
+          });
+          await updateBooking(booking.id, { status: "canceled_refunded" });
+          await releaseSessionCapacity(booking.sessionId, booking.attendeeCount);
+
+          if (booking.customerEmail) {
+            await sendCustomerEmail({
+              bookingId: booking.id,
+              userId: booking.userId,
+              recipient: booking.customerEmail,
+              subject: `Reembolso procesado: ${tour.name}`,
+              eventType: "refund_processed",
+              html: `<p>Hola ${booking.customerName || user.name || "viajero"},</p><p>Tu reserva para <strong>${tour.name}</strong> del ${bookingDateLabel(session.startsAtUtcMs)} ha sido cancelada con reembolso completo.</p>`,
+            });
+          }
+
+          await notifyOwnerAboutBooking(
+            `Reserva cancelada con reembolso: ${tour.name}`,
+            `La reserva ${booking.publicReference} recibió un reembolso completo por cancelación con más de 24 horas de antelación.`,
+            booking.id,
+            booking.userId,
+          );
+
+          return { refunded: true, requestOnly: false };
+        }
+
+        await createCancellationRecord({
+          bookingId: booking.id,
+          requestedByUserId: booking.userId,
+          requestReason: input.reason,
+          eligibleForRefund: 0,
+          refundStatus: "not_applicable",
+        });
+        await updateBooking(booking.id, { status: "cancellation_requested" });
+
+        if (booking.customerEmail) {
+          await sendCustomerEmail({
+            bookingId: booking.id,
+            userId: booking.userId,
+            recipient: booking.customerEmail,
+            subject: `Solicitud de cancelación recibida: ${tour.name}`,
+            eventType: "cancellation_requested",
+            html: `<p>Hola ${booking.customerName || user.name || "viajero"},</p><p>Hemos recibido tu solicitud de cancelación para <strong>${tour.name}</strong>. Como faltan menos de 24 horas para la salida, esta solicitud no genera reembolso automático.</p>`,
+          });
+        }
+
+        await notifyOwnerAboutBooking(
+          `Solicitud de cancelación sin reembolso: ${tour.name}`,
+          `La reserva ${booking.publicReference} ha solicitado cancelación dentro de las 24 horas previas.`,
+          booking.id,
+          booking.userId,
+        );
+
+        return { refunded: false, requestOnly: true };
+      }),
+  }),
+  admin: router({
+    dashboard: adminProcedure.query(async () => {
+      const [sessions, bookingRecords, cancellations] = await Promise.all([
+        listAdminSessions(),
+        listBookingsForAdmin(),
+        listCancellationRequests(),
+      ]);
+      return {
+        sessions,
+        bookings: await enrichBookings(bookingRecords),
+        cancellations,
+      };
+    }),
+    createSession: adminProcedure
+      .input(sessionInputSchema)
+      .mutation(async ({ ctx, input }) => {
+        return createSession({
+          ...input,
+          status: "scheduled",
+          bookedAttendees: 0,
+          createdByUserId: ctx.user.id,
+        });
+      }),
+    updateSession: adminProcedure
+      .input(sessionInputSchema.extend({ sessionId: z.number().int().positive() }))
+      .mutation(async ({ input }) => {
+        return updateSession(input.sessionId, {
+          tourId: input.tourId,
+          startsAtUtcMs: input.startsAtUtcMs,
+          endsAtUtcMs: input.endsAtUtcMs,
+          maxAttendees: input.maxAttendees,
+          priceOverrideCents: input.priceOverrideCents ?? null,
+          meetingPointOverride: input.meetingPointOverride ?? null,
+        });
+      }),
+    cancelSession: adminProcedure
+      .input(
+        z.object({
+          sessionId: z.number().int().positive(),
+          reason: z.string().trim().max(1000).optional(),
+        }),
+      )
+      .mutation(async ({ input }) => {
+        return updateSession(input.sessionId, {
+          status: "canceled",
+          cancelReason: input.reason ?? "Cancelada por administración",
+        });
+      }),
+    resolveCancellation: adminProcedure
+      .input(
+        z.object({
+          cancellationId: z.number().int().positive(),
+          approve: z.boolean(),
+          adminNotes: z.string().trim().max(1000).optional(),
+        }),
+      )
+      .mutation(async ({ input }) => {
+        const cancellation = await getCancellationById(input.cancellationId);
+        if (!cancellation) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Solicitud de cancelación no encontrada." });
+        }
+        const booking = await getBookingById(cancellation.bookingId);
+        if (!booking) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Reserva no encontrada." });
+        }
+
+        if (!input.approve) {
+          await updateCancellation(cancellation.id, {
+            adminNotes: input.adminNotes,
+            resolvedAt: new Date(),
+          });
+          await updateBooking(booking.id, { status: "confirmed" });
+          return { approved: false };
+        }
+
+        await updateCancellation(cancellation.id, {
+          adminNotes: input.adminNotes,
+          resolvedAt: new Date(),
+        });
+        await updateBooking(booking.id, { status: "canceled_no_refund" });
+        await releaseSessionCapacity(booking.sessionId, booking.attendeeCount);
+
+        const [tour, session, user] = await Promise.all([
+          getTourById(booking.tourId),
+          getSessionById(booking.sessionId),
+          getUserById(booking.userId),
+        ]);
+
+        if (tour && session && booking.customerEmail && user) {
+          await sendCustomerEmail({
+            bookingId: booking.id,
+            userId: booking.userId,
+            recipient: booking.customerEmail,
+            subject: `Cancelación aprobada sin reembolso: ${tour.name}`,
+            eventType: "cancellation_approved_without_refund",
+            html: `<p>Hola ${booking.customerName || user.name || "viajero"},</p><p>Tu solicitud de cancelación para <strong>${tour.name}</strong> del ${bookingDateLabel(session.startsAtUtcMs)} ha sido aprobada. Según la política vigente, no corresponde reembolso al haberse solicitado dentro de las 24 horas previas.</p>`,
+          });
+        }
+
+        return { approved: true };
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;
