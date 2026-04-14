@@ -110,3 +110,6 @@
 - [x] Añadir o actualizar pruebas de regresión para el resumen de pago con descuentos reales y para la representación visual corregida del detalle del método de pago.
 - [x] Conectar las cancelaciones con reembolso elegibles a Stripe para que la acción administrativa dispare un refund real y persistir correctamente el resultado.
 - [x] Añadir o actualizar pruebas de regresión para validar que las cancelaciones con reembolso crean el refund en Stripe y guardan el estado devuelto.
+- [x] Auditar si el importe realmente pagado se refleja de forma consistente en `Mi cuenta`, emails transaccionales y demás superficies de pago/reembolso; no se detectaron discrepancias adicionales en esta revisión.
+- [x] Verificar la cobertura de consistencia del importe pagado real en UI, webhook y emails; en esta revisión se reforzó con una prueba explícita para emails de recordatorio.
+- [x] Añadir una prueba explícita que valide que los emails de recordatorio conservan el importe real pagado con centavos tras descuentos o cupones de Stripe.

@@ -81,6 +81,26 @@ describe("customer booking email rendering", () => {
     expect(html).toContain("Abrir mapa del punto de encuentro");
     expect(html).toContain("77 Massachusetts Ave, Cambridge, MA");
   });
+
+  it("preserves cent-level discounted totals in reminder emails", () => {
+    const html = buildBookingReminderEmailHtml({
+      customerName: "Daniel",
+      tourName: "Visita guiada por Boston",
+      startsAtUtcMs: Date.UTC(2026, 4, 20, 14, 0),
+      attendeeCount: 1,
+      adults: 1,
+      kids: 0,
+      babies: 0,
+      totalPriceCents: 50,
+      publicReference: "BOS-DISCOUNT-001",
+      meetingPoint: "Boston Common",
+      customerPhone: "+1 617-555-0101",
+      attendeeNotes: null,
+    });
+
+    expect(html).toContain("BOS-DISCOUNT-001");
+    expect(html).toContain("US$ 0.50");
+  });
 });
 
 describe("24-hour reminder dispatch", () => {
