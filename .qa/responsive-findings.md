@@ -31,3 +31,11 @@ The visual system is generally polished on desktop. The most notable UI concern 
 ## Mobile retest after header improvement
 
 The public-facing pages now use a dedicated mobile navigation trigger instead of squeezing the full link set into the top bar. The refreshed mobile screenshots show a cleaner header with better spacing and a clear menu button, which resolves the earlier small-screen navigation concern. The rest of the page layouts remain visually stable after this change.
+
+## Post-fix visual verification
+
+The latest mobile homepage screenshot shows the featured tour cards in a cleaner stacked layout. The image now sits in its own block above the textual content, which removes the earlier cramped overlay effect seen in the user's screenshot. Spacing between the title, descriptive copy, highlight bullets, pricing, and primary action button is now sufficient for small screens.
+
+The refreshed desktop homepage screenshot still looks balanced after these responsive adjustments. The hero remains a two-column composition, the primary navigation is intact, and the tour cards preserve their editorial card style without obvious regressions.
+
+The latest mobile MIT tour page screenshot also remains readable. Content sections, gallery images, calendar area, and booking summary all stack in a straightforward single-column flow that appears usable on a phone-sized viewport.

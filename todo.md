@@ -26,3 +26,6 @@
 - [x] Ejecutar una validación específica de la experiencia móvil y corregir problemas de responsive layout
 - [x] Añadir pruebas automatizadas de interfaz para recorridos críticos y protección ante regresiones futuras
 - [x] Ejecutar la nueva batería de pruebas automatizadas y documentar los límites de cobertura actuales
+- [x] Corregir el diseño móvil del detalle del tour, incluyendo la superposición de texto sobre la imagen, la jerarquía visual del bloque principal y el espaciado de CTA/elementos de precio
+- [x] Revisar y mejorar la presentación responsive de las páginas públicas relacionadas para que mantengan legibilidad y composición cuidada en pantallas pequeñas
+- [x] Revalidar con capturas y pruebas automatizadas la experiencia móvil tras los ajustes visuales

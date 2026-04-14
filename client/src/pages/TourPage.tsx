@@ -105,13 +105,13 @@ export default function TourPage({ slug }: { slug: string }) {
           Volver a la portada
         </a>
 
-        <section className="mt-6 grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
+        <section className="mt-6 grid gap-6 lg:grid-cols-[1.2fr_0.8fr] lg:gap-8">
           <div className="space-y-6">
             <div className="overflow-hidden rounded-[2rem] border border-white/70 bg-white shadow-[0_30px_80px_rgba(15,23,42,0.12)]">
-              <img src={tour.heroImageUrl} alt={tour.name} className="h-[340px] w-full object-cover md:h-[460px]" />
+              <img src={tour.heroImageUrl} alt={tour.name} className="h-[260px] w-full object-cover sm:h-[320px] md:h-[460px]" />
             </div>
 
-            <div className="grid gap-4 rounded-[2rem] border border-black/5 bg-white/90 p-8 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+            <div className="grid gap-4 rounded-[2rem] border border-black/5 bg-white/90 p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)] sm:p-6 md:p-8">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-amber-800">
                   {tour.ratingText} · {tour.reviewCount} opiniones
@@ -120,9 +120,9 @@ export default function TourPage({ slug }: { slug: string }) {
                   Guía en español
                 </span>
               </div>
-              <h1 className="text-4xl font-semibold tracking-tight text-slate-950 md:text-5xl">{tour.name}</h1>
-              <p className="max-w-3xl text-lg leading-8 text-slate-600">{tour.fullDescription}</p>
-              <div className="grid gap-4 md:grid-cols-3">
+              <h1 className="text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl md:text-5xl">{tour.name}</h1>
+              <p className="max-w-3xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">{tour.fullDescription}</p>
+              <div className="grid gap-3 md:grid-cols-3 md:gap-4">
                 <div className="rounded-2xl bg-slate-50 p-4">
                   <div className="flex items-center gap-2 text-sm font-medium text-slate-900"><Clock3 className="h-4 w-4" /> Duración</div>
                   <p className="mt-2 text-sm text-slate-600">{Math.floor(tour.durationMinutes / 60)}h {tour.durationMinutes % 60}m</p>
@@ -139,7 +139,7 @@ export default function TourPage({ slug }: { slug: string }) {
             </div>
 
             <section className="grid gap-4 md:grid-cols-2">
-              <div className="rounded-[2rem] border border-black/5 bg-white p-8 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+              <div className="rounded-[2rem] border border-black/5 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)] sm:p-6 md:p-8">
                 <h2 className="text-2xl font-semibold text-slate-950">Lo más destacado</h2>
                 <ul className="mt-4 space-y-3 text-slate-600">
                   {tour.highlights.map((item: string) => (
@@ -147,7 +147,7 @@ export default function TourPage({ slug }: { slug: string }) {
                   ))}
                 </ul>
               </div>
-              <div className="rounded-[2rem] border border-black/5 bg-white p-8 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+              <div className="rounded-[2rem] border border-black/5 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)] sm:p-6 md:p-8">
                 <h2 className="text-2xl font-semibold text-slate-950">Itinerario de referencia</h2>
                 <ol className="mt-4 space-y-3 text-slate-600">
                   {tour.itinerary.map((item: string, index: number) => (
@@ -160,17 +160,17 @@ export default function TourPage({ slug }: { slug: string }) {
               </div>
             </section>
 
-            <section className="rounded-[2rem] border border-black/5 bg-white p-8 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+            <section className="rounded-[2rem] border border-black/5 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)] sm:p-6 md:p-8">
               <h2 className="text-2xl font-semibold text-slate-950">Galería</h2>
               <div className="mt-6 grid gap-4 md:grid-cols-2">
                 {tour.gallery.map((image: string) => (
-                  <img key={image} src={image} alt={tour.name} className="h-56 w-full rounded-[1.5rem] object-cover" />
+                  <img key={image} src={image} alt={tour.name} className="h-52 w-full rounded-[1.5rem] object-cover sm:h-56" />
                 ))}
               </div>
             </section>
           </div>
 
-          <aside className="h-fit rounded-[2rem] border border-black/5 bg-white p-6 shadow-[0_30px_80px_rgba(15,23,42,0.12)] lg:sticky lg:top-6">
+          <aside className="h-fit rounded-[2rem] border border-black/5 bg-white p-5 shadow-[0_30px_80px_rgba(15,23,42,0.12)] sm:p-6 lg:sticky lg:top-6">
             <div className="flex items-center gap-2 text-sm font-medium text-slate-500">
               <CalendarDays className="h-4 w-4" /> Reserva tu fecha
             </div>
@@ -201,7 +201,7 @@ export default function TourPage({ slug }: { slug: string }) {
                       onClick={() => setSelectedSessionId(session.id)}
                       className={`w-full rounded-2xl border px-4 py-3 text-left transition ${isSelected ? "border-slate-950 bg-slate-950 text-white" : "border-black/8 bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
                     >
-                      <div className="flex items-center justify-between gap-3">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                         <div>
                           <div className="font-medium">{formatDateTime(session.startsAtUtcMs)}</div>
                           <div className={`text-sm ${isSelected ? "text-white/80" : "text-slate-500"}`}>
@@ -264,7 +264,7 @@ export default function TourPage({ slug }: { slug: string }) {
             </div>
 
             <div className="mt-6 rounded-[1.5rem] bg-slate-950 p-5 text-white">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <span className="text-sm text-white/70">Total estimado</span>
                 <span className="text-2xl font-semibold">{formatPrice(totalPrice, tour.currency)}</span>
               </div>

@@ -1,6 +1,17 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+async function expectVerticalOrder(upper: Locator, lower: Locator) {
+  const upperBox = await upper.boundingBox();
+  const lowerBox = await lower.boundingBox();
+
+  expect(upperBox, "Expected the upper element to have a bounding box.").not.toBeNull();
+  expect(lowerBox, "Expected the lower element to have a bounding box.").not.toBeNull();
+
+  expect((upperBox?.y ?? 0) + (upperBox?.height ?? 0)).toBeLessThan(lowerBox?.y ?? 0);
+}
 
 async function openFirstAvailableDay(page: Page) {
+
   const selectors = [
     ".rdp [data-day]:not([disabled])",
     ".rdp .rdp-day_button:not([disabled])",
@@ -57,6 +68,21 @@ test.describe("public website regression coverage", () => {
     });
   });
 
+  test("mobile featured card keeps the image above the text content", async ({ page }, testInfo) => {
+    test.skip(!testInfo.project.name.includes("mobile"), "This layout check is only relevant on mobile.");
+
+    await page.goto("/");
+
+    const featuredCard = page.locator("#tours article").first();
+    const featuredImage = featuredCard.locator("img").first();
+    const featuredHeading = featuredCard.getByRole("heading", { name: /Visita guiada por el MIT/i }).first();
+
+    await expect(featuredCard).toBeVisible();
+    await expect(featuredImage).toBeVisible();
+    await expect(featuredHeading).toBeVisible();
+    await expectVerticalOrder(featuredImage, featuredHeading);
+  });
+
   test("MIT tour page renders booking UI and login-gated checkout", async ({ page }, testInfo) => {
     await page.goto("/tour/visita-guiada-mit");
 
@@ -79,5 +105,18 @@ test.describe("public website regression coverage", () => {
       caret: "hide",
       scale: "css",
     });
+  });
+
+  test("mobile tour page keeps the booking panel below the gallery content", async ({ page }, testInfo) => {
+    test.skip(!testInfo.project.name.includes("mobile"), "This layout check is only relevant on mobile.");
+
+    await page.goto("/tour/visita-guiada-mit");
+
+    const galleryHeading = page.getByRole("heading", { level: 2, name: /Galería/i });
+    const bookingHeading = page.getByRole("heading", { level: 2, name: /Selecciona una salida/i });
+
+    await expect(galleryHeading).toBeVisible();
+    await expect(bookingHeading).toBeVisible();
+    await expectVerticalOrder(galleryHeading, bookingHeading);
   });
 });

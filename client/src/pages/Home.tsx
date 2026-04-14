@@ -161,9 +161,13 @@ export default function Home() {
 
           <div className="mt-8 grid gap-6 xl:grid-cols-2">
             {featuredTours.map(tour => (
-              <article key={tour.id} className="grid gap-6 overflow-hidden rounded-[2rem] border border-black/5 bg-white p-5 shadow-[0_22px_70px_rgba(15,23,42,0.08)] md:grid-cols-[0.9fr_1.1fr]">
-                <img src={tour.heroImageUrl} alt={tour.name} className="h-full min-h-72 w-full rounded-[1.5rem] object-cover" />
-                <div className="flex flex-col justify-between gap-5">
+              <article key={tour.id} className="grid gap-4 overflow-hidden rounded-[2rem] border border-black/5 bg-white p-4 shadow-[0_22px_70px_rgba(15,23,42,0.08)] md:gap-6 md:p-5 md:grid-cols-[0.9fr_1.1fr]">
+                <img
+                  src={tour.heroImageUrl}
+                  alt={tour.name}
+                  className="h-64 w-full rounded-[1.5rem] object-cover sm:h-72 md:h-full md:min-h-72"
+                />
+                <div className="relative z-10 flex flex-col justify-between gap-5 rounded-[1.5rem] bg-white p-1 sm:p-2 md:rounded-none md:bg-transparent md:p-0">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-slate-700">
@@ -173,20 +177,20 @@ export default function Home() {
                         <Star className="h-3.5 w-3.5 fill-current" /> {tour.ratingText}
                       </span>
                     </div>
-                    <h3 className="mt-4 text-3xl font-semibold text-slate-950">{tour.name}</h3>
-                    <p className="mt-4 text-base leading-8 text-slate-600">{tour.fullDescription}</p>
+                    <h3 className="mt-4 text-[1.9rem] font-semibold leading-tight text-slate-950 sm:text-3xl">{tour.name}</h3>
+                    <p className="mt-4 text-[0.98rem] leading-7 text-slate-600 sm:text-base sm:leading-8">{tour.fullDescription}</p>
                   </div>
-                  <ul className="grid gap-3 text-sm text-slate-600">
+                  <ul className="grid gap-3 text-sm text-slate-600 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
                     {tour.highlights.slice(0, 4).map((item: string) => (
                       <li key={item} className="rounded-2xl bg-slate-50 px-4 py-3">{item}</li>
                     ))}
                   </ul>
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-col gap-4 border-t border-slate-100 pt-2 sm:flex-row sm:items-center sm:justify-between sm:pt-0 sm:border-t-0">
                     <div>
                       <p className="text-sm uppercase tracking-[0.16em] text-slate-400">Precio base</p>
                       <p className="mt-1 text-2xl font-semibold text-slate-950">{formatPrice(tour.basePriceCents, tour.currency)}</p>
                     </div>
-                    <Button asChild className="rounded-full px-6">
+                    <Button asChild className="w-full rounded-full px-6 sm:w-auto">
                       <a href={`/tour/${tour.slug}`}>Abrir calendario <ArrowRight className="ml-2 h-4 w-4" /></a>
                     </Button>
                   </div>
