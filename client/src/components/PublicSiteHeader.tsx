@@ -9,6 +9,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Menu } from "lucide-react";
+import { BRAND_NAME_UPPER } from "../../../shared/brand";
 
 type HeaderLink = {
   href: string;
@@ -27,7 +28,7 @@ export default function PublicSiteHeader({ links, adminHref }: PublicSiteHeaderP
     <header className="sticky top-0 z-40 border-b border-black/5 bg-white/85 backdrop-blur">
       <div className="container flex h-16 items-center justify-between gap-4">
         <a href="/" className="text-sm font-semibold tracking-[0.24em] text-slate-700">
-          TOURS EN BOSTON
+          {BRAND_NAME_UPPER}
         </a>
 
         <nav className="hidden items-center gap-6 md:flex">
@@ -48,7 +49,7 @@ export default function PublicSiteHeader({ links, adminHref }: PublicSiteHeaderP
             <SheetContent side="right" className="w-[85vw] max-w-xs border-l border-black/5 bg-white/95 px-1">
               <SheetHeader className="pt-8">
                 <SheetTitle className="text-left text-sm font-semibold tracking-[0.24em] text-slate-700">
-                  TOURS EN BOSTON
+                  {BRAND_NAME_UPPER}
                 </SheetTitle>
                 <SheetDescription className="text-left">
                   Navega por el sitio, consulta tours y accede a tu cuenta.

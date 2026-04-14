@@ -9,6 +9,7 @@ import {
 } from "./db";
 import { sendCustomerEmail, notifyOwnerAboutBooking } from "./notifications";
 import { getStripeClient, requireStripeWebhookSecret } from "./stripe";
+import { BRAND_NAME } from "../shared/brand";
 
 function buildBookingEmailHtml(params: {
   customerName: string;
@@ -32,7 +33,7 @@ function buildBookingEmailHtml(params: {
         <li><strong>Asistentes:</strong> ${params.attendeeCount}</li>
         <li><strong>Total:</strong> US$ ${(params.totalPriceCents / 100).toFixed(2)}</li>
       </ul>
-      <p>Gracias por reservar con Tours en Boston.</p>
+      <p>Gracias por reservar con ${BRAND_NAME}.</p>
     </div>
   `;
 }
