@@ -22,13 +22,29 @@ describe("Boston Urban Tours branding", () => {
     expect(header).not.toContain("TOURS EN BOSTON");
   });
 
-  it("uses the centralized branded email helper for Stripe confirmation messaging", () => {
-    const webhook = readProjectFile("server/stripeWebhook.ts");
+  it("renders branded email HTML with the company logo in the shared template", () => {
     const emailBranding = readProjectFile("server/emailBranding.ts");
 
-    expect(webhook).toContain('import { renderBrandedEmail } from "./emailBranding";');
-    expect(webhook).toContain("buildBookingEmailHtml");
     expect(emailBranding).toContain('import { BRAND_LOGO_URL, BRAND_NAME } from "../shared/brand";');
+    expect(emailBranding).toContain("<!doctype html>");
+    expect(emailBranding).toContain("<html lang=\"es\">");
+    expect(emailBranding).toContain("<img src=\"${BRAND_LOGO_URL}\"");
     expect(emailBranding).toContain('Gracias por confiar en ${BRAND_NAME}.');
+  });
+
+  it("routes every customer email flow through branded HTML helpers", () => {
+    const webhook = readProjectFile("server/stripeWebhook.ts");
+    const routers = readProjectFile("server/routers.ts");
+    const notifications = readProjectFile("server/notifications.ts");
+
+    expect(notifications).toContain("html: payload.html");
+
+    expect(webhook).toContain('import { renderBrandedEmail } from "./emailBranding";');
+    expect(webhook).toContain("html: buildBookingEmailHtml({");
+    expect(webhook).toContain("return renderBrandedEmail({");
+
+    expect(routers).toContain('html: renderBrandedEmail({');
+    expect((routers.match(/html: renderBrandedEmail\(\{/g) ?? []).length).toBeGreaterThanOrEqual(3);
+    expect((routers.match(/sendCustomerEmail\(/g) ?? []).length).toBeGreaterThanOrEqual(3);
   });
 });

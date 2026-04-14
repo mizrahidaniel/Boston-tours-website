@@ -91,3 +91,6 @@
 - [x] Añadir el teléfono como campo obligatorio en la reserva del tour.
 - [x] Guardar el teléfono introducido durante la reserva en el perfil del viajero para reutilizarlo.
 - [x] Mostrar y validar el teléfono guardado en las superficies relevantes de cuenta y administración.
+- [x] Verificar que todos los correos transaccionales al cliente enviados por la aplicación utilicen plantillas HTML.
+- [x] Unificar todos los correos transaccionales al cliente para que incluyan el logo de Boston Urban Tours de forma consistente.
+- [x] Añadir o actualizar pruebas que validen el uso del branding HTML en los flujos de correo transaccional al cliente relevantes.
