@@ -11,6 +11,7 @@ const mockResolveCancellationMutateAsync = vi.fn();
 const mockCreateSessionMutateAsync = vi.fn();
 const mockDashboardRefetch = vi.fn();
 const mockToursRefetch = vi.fn();
+const renderedCalendarProps: Array<Record<string, unknown>> = [];
 
 const adminDashboardData = {
   sessions: [
@@ -137,8 +138,9 @@ vi.mock("@/components/ui/button", () => ({
 }));
 
 vi.mock("@/components/ui/calendar", () => ({
-  Calendar: ({ mode, onSelect }: { mode?: "single" | "multiple"; onSelect?: (value: unknown) => void }) =>
-    h(
+  Calendar: (props: { mode?: "single" | "multiple"; onSelect?: (value: unknown) => void }) => {
+    renderedCalendarProps.push(props as Record<string, unknown>);
+    return h(
       "div",
       null,
       h(
@@ -146,16 +148,17 @@ vi.mock("@/components/ui/calendar", () => ({
         {
           type: "button",
           onClick: () => {
-            if (mode === "multiple") {
-              onSelect?.([new Date("2026-04-20T12:00:00.000Z"), new Date("2026-04-21T12:00:00.000Z")]);
+            if (props.mode === "multiple") {
+              props.onSelect?.([new Date("2026-04-20T12:00:00.000Z"), new Date("2026-04-21T12:00:00.000Z")]);
               return;
             }
-            onSelect?.(new Date("2026-04-20T12:00:00.000Z"));
+            props.onSelect?.(new Date("2026-04-20T12:00:00.000Z"));
           },
         },
-        mode === "multiple" ? "Seleccionar fechas" : "Seleccionar fecha",
+        props.mode === "multiple" ? "Seleccionar fechas" : "Seleccionar fecha",
       ),
-    ),
+    );
+  },
 }));
 
 vi.mock("@/components/ui/card", () => ({
@@ -248,6 +251,7 @@ import AdminPage from "../client/src/pages/AdminPage";
 describe("AdminPage redesigned workflow", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    renderedCalendarProps.length = 0;
     globalThis.React = React;
     mockCancelDatesMutateAsync.mockResolvedValue({
       affectedDateCount: 2,
@@ -274,6 +278,26 @@ describe("AdminPage redesigned workflow", () => {
     render(h(AdminPage, { section: "salidas" }));
 
     expect(screen.getByText(/flujo simplificado en tres pasos/i)).not.toBeNull();
+    expect(screen.getByText("Azul sólido")).not.toBeNull();
+    expect(screen.getByText("Punto azul")).not.toBeNull();
+    expect(screen.getByText("Marca roja")).not.toBeNull();
+
+    const primaryCalendarProps = renderedCalendarProps.find(props => props.mode === "single");
+    expect(primaryCalendarProps).toBeDefined();
+    expect(primaryCalendarProps?.classNames).toMatchObject({
+      today: expect.stringContaining("border-amber-500/70"),
+    });
+    expect(primaryCalendarProps?.modifiersClassNames).toMatchObject({
+      hasTours: expect.stringContaining("before:bg-primary"),
+      hasCanceled: expect.stringContaining("after:bg-destructive"),
+      hasSoldOut: expect.stringContaining("after:bg-amber-500"),
+    });
+    expect(primaryCalendarProps?.modifiers).toMatchObject({
+      hasTours: expect.any(Array),
+      hasCanceled: expect.any(Array),
+      hasSoldOut: expect.any(Array),
+    });
+
     fireEvent.click(screen.getByRole("button", { name: "Seleccionar fecha" }));
 
     expect(screen.getAllByText("Visita guiada por el MIT").length).toBeGreaterThan(0);

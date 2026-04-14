@@ -77,5 +77,5 @@
 - [x] Reduce the admin schedule flow to a clearer mobile sequence: choose date, view that date’s tours, open one tour, then view bookings and cancellation actions.
 - [x] Improve the mobile interaction model for single-date cancellation and multi-date blocking so the primary actions are obvious and low-friction.
 - [x] Add or update regression tests for the simplified mobile admin flow and responsive rendering.
-- [ ] Clarify the meaning of blue versus non-blue dates in the admin calendar and simplify the date-state visual language if it is causing confusion on mobile.
+- [x] Clarify the meaning of blue versus non-blue dates in the admin calendar and simplify the date-state visual language if it is causing confusion on mobile.
 - [x] Fix the admin calendar highlight glitch so every date with scheduled tours is visually marked consistently, including dates like April 19 that show sessions after selection but are not pre-highlighted.

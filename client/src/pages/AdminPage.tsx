@@ -108,6 +108,26 @@ function MetricCard({ title, value, description }: { title: string; value: strin
   );
 }
 
+function CalendarLegendItem({
+  label,
+  description,
+  swatchClassName,
+}: {
+  label: string;
+  description: string;
+  swatchClassName: string;
+}) {
+  return (
+    <div className="flex items-start gap-3 rounded-2xl border bg-background/80 p-3">
+      <span aria-hidden="true" className={`mt-0.5 inline-flex h-4 w-4 shrink-0 rounded-full border ${swatchClassName}`} />
+      <div className="space-y-1">
+        <p className="text-sm font-medium text-foreground">{label}</p>
+        <p className="text-xs leading-5 text-muted-foreground">{description}</p>
+      </div>
+    </div>
+  );
+}
+
 function SectionTabs({ currentSection }: { currentSection: AdminSection }) {
   return (
     <div className="overflow-x-auto pb-1">
@@ -581,14 +601,44 @@ export default function AdminPage({ section }: AdminPageProps) {
               hasCanceled: calendarModel.days.filter(day => day.hasCanceledSession).map(day => day.date),
               hasSoldOut: calendarModel.days.filter(day => day.hasSoldOutSession).map(day => day.date),
             }}
+            classNames={{
+              today: "rounded-md border border-amber-500/70 bg-amber-50 text-foreground data-[selected=true]:border-primary-foreground data-[selected=true]:bg-primary data-[selected=true]:text-primary-foreground dark:bg-amber-500/10",
+            }}
             modifiersClassNames={{
-              hasTours: "bg-primary/10 font-semibold text-primary",
-              hasCanceled: "ring-1 ring-destructive/40",
-              hasSoldOut: "ring-1 ring-amber-500/40",
+              hasTours: "font-semibold text-primary before:absolute before:bottom-1 before:left-1/2 before:h-1.5 before:w-1.5 before:-translate-x-1/2 before:rounded-full before:bg-primary data-[selected-single=true]:before:bg-primary-foreground",
+              hasCanceled: "ring-1 ring-destructive/40 after:absolute after:right-1 after:top-1 after:h-1.5 after:w-1.5 after:rounded-full after:bg-destructive data-[selected-single=true]:after:bg-primary-foreground",
+              hasSoldOut: "ring-1 ring-amber-500/40 after:absolute after:left-1 after:top-1 after:h-1.5 after:w-1.5 after:rounded-full after:bg-amber-500 data-[selected-single=true]:after:bg-primary-foreground",
             }}
             className="mx-auto rounded-2xl border"
           />
-            <div className="rounded-2xl bg-muted/40 p-4">
+          <div className="grid gap-2 sm:grid-cols-2">
+            <CalendarLegendItem
+              label="Azul sólido"
+              description="Es la fecha seleccionada ahora mismo; todo el resto del panel se filtra a ese día."
+              swatchClassName="border-primary bg-primary"
+            />
+            <CalendarLegendItem
+              label="Punto azul"
+              description="Ese día tiene al menos una salida programada, aunque no sea la fecha activa."
+              swatchClassName="border-primary/30 bg-primary"
+            />
+            <CalendarLegendItem
+              label="Marca ámbar"
+              description="Hay alguna salida completa en esa fecha; si además está seleccionada, el indicador pasa a blanco sobre azul."
+              swatchClassName="border-amber-500/40 bg-amber-500"
+            />
+            <CalendarLegendItem
+              label="Marca roja"
+              description="Existe una salida cancelada o bloqueada en esa fecha dentro de la agenda administrativa."
+              swatchClassName="border-destructive/40 bg-destructive"
+            />
+            <CalendarLegendItem
+              label="Contorno miel"
+              description="Identifica el día de hoy para orientarte rápido, incluso cuando no haya tours."
+              swatchClassName="border-amber-500 bg-amber-50"
+            />
+          </div>
+          <div className="rounded-2xl bg-muted/40 p-4">
               <p className="text-sm font-medium text-foreground">
                 {selectedDay
                   ? selectedDay.label
