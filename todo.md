@@ -73,3 +73,7 @@
 - [x] Redesign admin schedule management so clicking a date reveals only the tours on that date, clicking a tour reveals its individual bookings, and each listed tour can be canceled directly.
 - [x] Add multi-date selection in admin so one or more dates can be marked canceled and blocked from future bookings in a single action.
 - [x] Persistir bloqueos administrativos por fecha para que las fechas canceladas desde el panel no se regeneren por recurrencia ni vuelvan a admitir reservas futuras.
+- [x] Simplify the admin experience for mobile use with clearer hierarchy, fewer on-screen actions, and larger touch-friendly controls.
+- [x] Reduce the admin schedule flow to a clearer mobile sequence: choose date, view that date’s tours, open one tour, then view bookings and cancellation actions.
+- [x] Improve the mobile interaction model for single-date cancellation and multi-date blocking so the primary actions are obvious and low-friction.
+- [x] Add or update regression tests for the simplified mobile admin flow and responsive rendering.

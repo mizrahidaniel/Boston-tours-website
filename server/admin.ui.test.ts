@@ -264,30 +264,32 @@ describe("AdminPage redesigned workflow", () => {
 
     expect(screen.getByRole("link", { name: "Ver sitio" }).getAttribute("href")).toBe("/");
     expect(screen.getByRole("link", { name: "Mi cuenta" }).getAttribute("href")).toBe("/cuenta");
-    expect(screen.getByRole("link", { name: "Resumen" }).getAttribute("href")).toBe("/admin/resumen");
-    expect(screen.getByRole("link", { name: "Salidas" }).getAttribute("href")).toBe("/admin/salidas");
-    expect(screen.getByRole("link", { name: "Reservas" }).getAttribute("href")).toBe("/admin/reservas");
-    expect(screen.getByRole("link", { name: "Cancelaciones" }).getAttribute("href")).toBe("/admin/cancelaciones");
+    expect(screen.getAllByRole("link", { name: "Resumen" }).some(link => link.getAttribute("href") === "/admin/resumen")).toBe(true);
+    expect(screen.getAllByRole("link", { name: "Salidas" }).some(link => link.getAttribute("href") === "/admin/salidas")).toBe(true);
+    expect(screen.getAllByRole("link", { name: "Reservas" }).some(link => link.getAttribute("href") === "/admin/reservas")).toBe(true);
+    expect(screen.getAllByRole("link", { name: "Cancelaciones" }).some(link => link.getAttribute("href") === "/admin/cancelaciones")).toBe(true);
   });
 
   it("lets admins select a date, drill into that day's tours and bookings, and cancel multiple dates", async () => {
     render(h(AdminPage, { section: "salidas" }));
 
+    expect(screen.getByText(/flujo simplificado en tres pasos/i)).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Seleccionar fecha" }));
 
     expect(screen.getAllByText("Visita guiada por el MIT").length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByRole("button", { name: /Visita guiada por el MIT/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Tour abierto|Ver reservas/i }));
 
     expect(screen.getByText("ana@example.com")).not.toBeNull();
     expect(screen.getByText(/Reserva BOS-5001/i)).not.toBeNull();
 
+    fireEvent.click(screen.getByRole("button", { name: /Mostrar bloqueo de fechas/i }));
     fireEvent.click(screen.getByRole("button", { name: "Seleccionar fechas" }));
     fireEvent.click(screen.getByRole("button", { name: /Cancelar y bloquear fechas seleccionadas/i }));
 
     expect(mockCancelDatesMutateAsync).toHaveBeenCalledWith({
       dateKeys: ["2026-04-20", "2026-04-21"],
-      reason: "Bloqueada desde la gestión administrativa por fechas.",
+      reason: "Bloqueada desde la gestión administrativa simplificada.",
     });
   });
 

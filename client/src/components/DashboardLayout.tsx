@@ -237,17 +237,23 @@ function DashboardLayoutContent({
 
       <SidebarInset>
         <div className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:backdrop-blur">
-          <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 px-4 py-2 md:px-6">
+          <div className="flex min-h-14 flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:justify-between md:px-6">
             <div className="flex items-center gap-3">
-              {isMobile ? <SidebarTrigger className="h-9 w-9 rounded-lg bg-background" /> : null}
+              {isMobile ? <SidebarTrigger className="h-10 w-10 rounded-xl bg-background" /> : null}
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Panel</p>
                 <p className="text-sm font-medium text-foreground">{activeMenuItem?.label ?? title}</p>
               </div>
             </div>
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 md:mx-0 md:justify-end md:overflow-visible md:px-0 md:pb-0">
               {headerLinks.map(link => (
-                <Button key={link.href} asChild size="sm" variant={location === link.href ? "default" : "outline"}>
+                <Button
+                  key={link.href}
+                  asChild
+                  size="sm"
+                  variant={location === link.href ? "default" : "outline"}
+                  className="h-10 shrink-0 rounded-full px-4"
+                >
                   <a href={link.href}>{link.label}</a>
                 </Button>
               ))}

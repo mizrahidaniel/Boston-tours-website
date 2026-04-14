@@ -7,7 +7,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { buildAdminCalendarModel, dateKeyToDate, toAdminDateKey } from "@/lib/adminCalendar";
 import { trpc } from "@/lib/trpc";
@@ -21,6 +20,7 @@ import {
   Loader2,
   MapPin,
   PlusCircle,
+  Search,
   Ticket,
   Users,
 } from "lucide-react";
@@ -97,14 +97,70 @@ function statusBadgeVariant(status: "scheduled" | "sold_out" | "canceled" | "com
 function MetricCard({ title, value, description }: { title: string; value: string; description: string }) {
   return (
     <Card>
-      <CardHeader className="pb-3">
+      <CardHeader className="space-y-2 pb-3">
         <CardDescription>{title}</CardDescription>
-        <CardTitle className="text-3xl font-semibold tracking-tight">{value}</CardTitle>
+        <CardTitle className="text-2xl font-semibold tracking-tight sm:text-3xl">{value}</CardTitle>
       </CardHeader>
       <CardContent>
         <p className="text-sm text-muted-foreground">{description}</p>
       </CardContent>
     </Card>
+  );
+}
+
+function SectionTabs({ currentSection }: { currentSection: AdminSection }) {
+  return (
+    <div className="overflow-x-auto pb-1">
+      <div className="flex min-w-max gap-2">
+        {menuItems.map(item => {
+          const isActive = item.path.endsWith(currentSection);
+          return (
+            <Button key={item.path} asChild size="sm" variant={isActive ? "default" : "outline"} className="h-11 rounded-full px-4">
+              <a href={item.path}>
+                <item.icon className="mr-2 h-4 w-4" />
+                {item.label}
+              </a>
+            </Button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function StepCard({
+  step,
+  title,
+  description,
+  children,
+}: {
+  step: string;
+  title: string;
+  description: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Card>
+      <CardHeader className="space-y-2 pb-4">
+        <Badge variant="outline" className="w-fit rounded-full px-3 py-1 text-xs font-medium">
+          {step}
+        </Badge>
+        <div className="space-y-1">
+          <CardTitle className="text-lg">{title}</CardTitle>
+          <CardDescription>{description}</CardDescription>
+        </div>
+      </CardHeader>
+      <CardContent>{children}</CardContent>
+    </Card>
+  );
+}
+
+function EmptyState({ title, description }: { title: string; description: string }) {
+  return (
+    <div className="rounded-2xl border border-dashed px-4 py-6 text-sm text-muted-foreground">
+      <p className="font-medium text-foreground">{title}</p>
+      <p className="mt-2">{description}</p>
+    </div>
   );
 }
 
@@ -127,6 +183,9 @@ export default function AdminPage({ section }: AdminPageProps) {
   const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
   const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null);
   const [batchSelectedDates, setBatchSelectedDates] = useState<Date[]>([]);
+  const [bookingSearch, setBookingSearch] = useState("");
+  const [showBlockDates, setShowBlockDates] = useState(false);
+  const [showCreateSession, setShowCreateSession] = useState(false);
   const [newSessionTourId, setNewSessionTourId] = useState<string>("");
   const [newSessionStart, setNewSessionStart] = useState("");
   const [newSessionEnd, setNewSessionEnd] = useState("");
@@ -160,7 +219,7 @@ export default function AdminPage({ section }: AdminPageProps) {
     [dashboardQuery.data?.cancellations],
   );
 
-  const recentBookings = useMemo(() => (dashboardQuery.data?.bookings ?? []).slice(0, 8), [dashboardQuery.data?.bookings]);
+  const recentBookings = useMemo(() => (dashboardQuery.data?.bookings ?? []).slice(0, 12), [dashboardQuery.data?.bookings]);
 
   const activeBookingsCount = useMemo(
     () => (dashboardQuery.data?.bookings ?? []).filter(item => ACTIVE_BOOKING_STATUSES.has(item.booking.status)).length,
@@ -180,6 +239,23 @@ export default function AdminPage({ section }: AdminPageProps) {
     [calendarModel.upcomingEvents, batchSelectedDateKeys],
   );
 
+  const filteredBookings = useMemo(() => {
+    const query = bookingSearch.trim().toLowerCase();
+    if (!query) return recentBookings;
+    return (dashboardQuery.data?.bookings ?? []).filter(record => {
+      const haystack = [
+        record.booking.publicReference,
+        record.booking.customerName,
+        record.booking.customerEmail,
+        record.tour?.name,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(query);
+    });
+  }, [bookingSearch, dashboardQuery.data?.bookings, recentBookings]);
+
   const createSessionMutation = trpc.admin.createSession.useMutation({
     onSuccess: async session => {
       toast.success("Salida creada correctamente.");
@@ -189,6 +265,7 @@ export default function AdminPage({ section }: AdminPageProps) {
       setNewSessionEnd("");
       setNewSessionPriceOverride("");
       setNewSessionMeetingPoint("");
+      setShowCreateSession(false);
       await Promise.all([dashboardQuery.refetch(), toursQuery.refetch()]);
     },
     onError: error => {
@@ -214,6 +291,7 @@ export default function AdminPage({ section }: AdminPageProps) {
         toast.success(`Se cancelaron ${result.canceledSessionCount} salidas en ${result.affectedDateCount} fecha(s).`);
       }
       setBatchSelectedDates([]);
+      setShowBlockDates(false);
       await dashboardQuery.refetch();
     },
     onError: error => {
@@ -258,6 +336,11 @@ export default function AdminPage({ section }: AdminPageProps) {
       return;
     }
 
+    if (!maxAttendees || Number.isNaN(maxAttendees) || maxAttendees <= 0) {
+      toast.error("La capacidad debe ser mayor que cero.");
+      return;
+    }
+
     await createSessionMutation.mutateAsync({
       tourId,
       startsAtUtcMs,
@@ -271,7 +354,7 @@ export default function AdminPage({ section }: AdminPageProps) {
   async function handleCancelSession(sessionId: number) {
     await cancelSessionMutation.mutateAsync({
       sessionId,
-      reason: "Cancelada desde la nueva vista de calendario administrativo.",
+      reason: "Cancelada desde la vista administrativa simplificada.",
     });
   }
 
@@ -283,7 +366,7 @@ export default function AdminPage({ section }: AdminPageProps) {
 
     await cancelDatesMutation.mutateAsync({
       dateKeys: batchSelectedDateKeys,
-      reason: "Bloqueada desde la gestión administrativa por fechas.",
+      reason: "Bloqueada desde la gestión administrativa simplificada.",
     });
   }
 
@@ -331,378 +414,476 @@ export default function AdminPage({ section }: AdminPageProps) {
     );
   }
 
-  const summaryCards = (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-      <MetricCard
-        title="Fechas con actividad"
-        value={String(calendarModel.days.length)}
-        description="Días con al menos una salida disponible o ya cancelada en el calendario administrativo."
-      />
-      <MetricCard
-        title="Salidas operativas"
-        value={String(calendarModel.upcomingEvents.filter(event => event.status !== "canceled").length)}
-        description="Salidas futuras que siguen visibles para operación o control de capacidad."
-      />
-      <MetricCard
-        title="Reservas activas"
-        value={String(activeBookingsCount)}
-        description="Reservas pendientes de pago, confirmadas o con solicitud de cancelación abierta."
-      />
-      <MetricCard
-        title="Solicitudes pendientes"
-        value={String(pendingCancellations.length)}
-        description="Peticiones de cancelación que todavía requieren revisión administrativa."
-      />
-    </div>
-  );
+  const summaryView = (
+    <div className="space-y-6">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricCard
+          title="Fechas con actividad"
+          value={String(calendarModel.days.length)}
+          description="Días con al menos una salida disponible o ya cancelada en el calendario administrativo."
+        />
+        <MetricCard
+          title="Salidas operativas"
+          value={String(calendarModel.upcomingEvents.filter(event => event.status !== "canceled").length)}
+          description="Salidas futuras que siguen disponibles para operación y control de aforo."
+        />
+        <MetricCard
+          title="Reservas activas"
+          value={String(activeBookingsCount)}
+          description="Reservas pendientes de pago, confirmadas o con solicitud de cancelación abierta."
+        />
+        <MetricCard
+          title="Solicitudes pendientes"
+          value={String(pendingCancellations.length)}
+          description="Cancelaciones que todavía requieren una decisión administrativa."
+        />
+      </div>
 
-  const dateExplorer = (
-    <div className="grid gap-6 xl:grid-cols-[380px,minmax(0,1fr)]">
-      <div className="space-y-6">
+      <div className="grid gap-4 lg:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardTitle>Explorador por fecha</CardTitle>
-            <CardDescription>
-              Haz clic en un día para ver solo los tours programados en esa fecha y luego entrar al detalle de sus reservas.
-            </CardDescription>
+            <CardTitle className="text-lg">Ir directo a la agenda</CardTitle>
+            <CardDescription>El flujo móvil recomendado es elegir fecha, abrir un tour y revisar reservas.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <Calendar
-              mode="single"
-              selected={calendarModel.selectedDateKey ? dateKeyToDate(calendarModel.selectedDateKey) : undefined}
-              onSelect={date => {
-                if (!date) return;
-                setSelectedDateKey(toAdminDateKey(date.getTime()));
-                setSelectedSessionId(null);
-              }}
-              modifiers={{
-                hasTours: calendarModel.days.map(day => day.date),
-                hasCanceled: calendarModel.days.filter(day => day.hasCanceledSession).map(day => day.date),
-                hasSoldOut: calendarModel.days.filter(day => day.hasSoldOutSession).map(day => day.date),
-              }}
-              modifiersClassNames={{
-                hasTours: "bg-primary/10 font-semibold text-primary",
-                hasCanceled: "ring-1 ring-destructive/40",
-                hasSoldOut: "ring-1 ring-amber-500/40",
-              }}
-              className="rounded-2xl border"
-            />
-            <div className="rounded-2xl border bg-muted/40 p-4">
-              <p className="text-sm font-medium text-foreground">
-                {selectedDay ? selectedDay.label : "No hay una fecha seleccionada todavía."}
-              </p>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {selectedDay
-                  ? `${selectedDay.sessionCount} salida(s), ${selectedDay.totalReservations} reserva(s) activas y ${selectedDay.totalAttendees} asistente(s) previstos.`
-                  : "Selecciona una fecha del calendario para abrir su operación diaria."}
-              </p>
-              {selectedDay ? (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {selectedDay.tourNames.map(name => (
-                    <Badge key={name} variant="outline">{name}</Badge>
-                  ))}
-                </div>
-              ) : null}
-            </div>
+          <CardContent>
+            <Button asChild className="w-full">
+              <a href="/admin/salidas">Abrir gestión por fecha</a>
+            </Button>
           </CardContent>
         </Card>
-
         <Card>
           <CardHeader>
-            <CardTitle>Bloquear varias fechas</CardTitle>
-            <CardDescription>
-              Selecciona una o varias fechas para cancelar todas las salidas activas que existan en esos días y dejarlas fuera de venta.
-            </CardDescription>
+            <CardTitle className="text-lg">Pendientes por resolver</CardTitle>
+            <CardDescription>Consulta y decide las cancelaciones abiertas sin navegar por varias pantallas.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <Calendar
-              mode="multiple"
-              selected={batchSelectedDates}
-              onSelect={dates => setBatchSelectedDates(dates ?? [])}
-              className="rounded-2xl border"
-            />
-            <div className="rounded-2xl border bg-muted/40 p-4">
-              <p className="text-sm font-medium text-foreground">
-                {batchSelectedDateKeys.length === 0
-                  ? "Aún no has seleccionado fechas para bloquear."
-                  : `${batchSelectedDateKeys.length} fecha(s) lista(s) para bloqueo.`}
-              </p>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {batchCancelableEvents.length > 0
-                  ? `La acción cancelará ${batchCancelableEvents.length} salida(s) todavía activas y dejará esos días sin disponibilidad de reserva.`
-                  : "Si una fecha ya estaba cancelada o no tiene salidas activas, se mantendrá sin cambios."}
-              </p>
-              {batchSelectedDateKeys.length > 0 ? (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {batchSelectedDateKeys.map(dateKey => (
-                    <Badge key={dateKey} variant="secondary">{formatDateKeyLabel(dateKey)}</Badge>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-            <Button
-              type="button"
-              variant="destructive"
-              className="w-full"
-              disabled={batchSelectedDateKeys.length === 0 || cancelDatesMutation.isPending}
-              onClick={() => void handleCancelSelectedDates()}
-            >
-              {cancelDatesMutation.isPending ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Bloqueando fechas…
-                </>
-              ) : (
-                <>
-                  <Ban className="mr-2 h-4 w-4" />
-                  Cancelar y bloquear fechas seleccionadas
-                </>
-              )}
+          <CardContent>
+            <Button asChild variant="outline" className="w-full">
+              <a href="/admin/cancelaciones">Ver cancelaciones</a>
+            </Button>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Reservas recientes</CardTitle>
+            <CardDescription>Abre una vista compacta para buscar por referencia, email o nombre del cliente.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild variant="outline" className="w-full">
+              <a href="/admin/reservas">Abrir reservas</a>
             </Button>
           </CardContent>
         </Card>
       </div>
 
-      <div className="space-y-6" data-testid="admin-date-explorer">
-        <Card>
-          <CardHeader>
-            <CardTitle>Tours del día seleccionado</CardTitle>
-            <CardDescription>
-              {calendarModel.selectedDateKey
-                ? `Aquí solo aparecen las salidas del ${formatDateKeyLabel(calendarModel.selectedDateKey)}.`
-                : "Selecciona una fecha del calendario para ver sus tours."}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {calendarModel.selectedDayEvents.length === 0 ? (
-              <div className="rounded-2xl border border-dashed p-6 text-sm text-muted-foreground">
-                No hay tours programados en la fecha seleccionada.
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {calendarModel.selectedDayEvents.map(event => {
-                  const isActive = event.id === selectedEvent?.id;
-                  return (
-                    <button
-                      key={event.id}
-                      type="button"
-                      onClick={() => setSelectedSessionId(event.id)}
-                      className={`w-full rounded-2xl border p-4 text-left transition ${
-                        isActive ? "border-primary bg-primary/5 shadow-sm" : "hover:border-primary/40 hover:bg-muted/30"
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="space-y-2">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-base font-semibold text-foreground">{event.tourName}</span>
-                            <Badge variant={statusBadgeVariant(event.status)}>{formatSessionStatus(event.status)}</Badge>
-                          </div>
-                          <p className="text-sm text-muted-foreground">{event.dateTimeLabel}</p>
-                          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <MapPin className="h-4 w-4" />
-                            {event.meetingPointLabel}
-                          </p>
-                        </div>
-                        <div className="flex flex-col items-end gap-2 text-sm">
-                          <span className="font-medium text-foreground">{event.reservationCount} reserva(s)</span>
-                          <span className="text-muted-foreground">Ocupación {event.occupancyLabel}</span>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="destructive"
-                            disabled={event.status === "canceled" || cancelSessionMutation.isPending}
-                            onClick={async currentEvent => {
-                              currentEvent.stopPropagation();
-                              await handleCancelSession(event.id);
-                            }}
-                          >
-                            Cancelar tour
-                          </Button>
-                        </div>
-                      </div>
-                      {event.status === "canceled" ? (
-                        <p className="mt-3 rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                          Motivo: {event.cancelReason}
-                        </p>
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Crear salida manual</CardTitle>
+          <CardDescription>
+            Esta acción queda en segundo plano para no saturar el móvil, pero sigue disponible cuando necesites añadir una salida puntual.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Button type="button" variant="outline" className="w-full" onClick={() => setShowCreateSession(value => !value)}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            {showCreateSession ? "Ocultar formulario manual" : "Mostrar formulario manual"}
+          </Button>
 
-        <Card data-testid="admin-selected-tour-bookings">
-          <CardHeader>
-            <CardTitle>{selectedEvent ? `Reservas de ${selectedEvent.tourName}` : "Reservas del tour seleccionado"}</CardTitle>
-            <CardDescription>
-              {selectedEvent
-                ? `Revisa la lista individual de pasajeros y datos de compra para la salida de las ${selectedEvent.startLabel}.`
-                : "Selecciona uno de los tours del día para abrir el detalle de las reservas."}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {!selectedEvent ? (
-              <div className="rounded-2xl border border-dashed p-6 text-sm text-muted-foreground">
-                Aún no has elegido un tour específico dentro de la fecha.
-              </div>
-            ) : selectedEvent.reservationContacts.length === 0 ? (
-              <div className="rounded-2xl border border-dashed p-6 text-sm text-muted-foreground">
-                Esta salida no tiene reservas activas registradas.
-              </div>
-            ) : (
-              <ScrollArea className="max-h-[520px] pr-3">
-                <div className="space-y-3">
-                  {selectedEvent.reservationContacts.map(contact => (
-                    <div key={contact.bookingId} className="rounded-2xl border p-4">
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                          <p className="text-sm font-semibold text-foreground">{contact.customerName}</p>
-                          <p className="text-sm text-muted-foreground">{contact.customerEmail}</p>
-                        </div>
-                        <Badge variant="outline">{formatBookingStatus(contact.status)}</Badge>
-                      </div>
-                      <div className="mt-4 grid gap-3 md:grid-cols-2">
-                        <div className="rounded-xl bg-muted/40 p-3 text-sm">
-                          <p className="font-medium text-foreground">Reserva {contact.publicReference}</p>
-                          <p className="mt-1 text-muted-foreground">{contact.attendeeCount} asistente(s)</p>
-                          <p className="mt-1 text-muted-foreground">Importe {formatCurrency(contact.totalPriceCents, contact.currency)}</p>
-                        </div>
-                        <div className="rounded-xl bg-muted/40 p-3 text-sm text-muted-foreground">
-                          <p>Creada: {contact.createdAtLabel}</p>
-                          <p className="mt-1">Pagada: {contact.paidAtLabel}</p>
-                        </div>
-                      </div>
-                      <p className="mt-3 rounded-xl bg-background p-3 text-sm text-muted-foreground">{contact.attendeeNotes}</p>
-                    </div>
+          {showCreateSession ? (
+            <form className="grid gap-4" onSubmit={event => void handleCreateSession(event)}>
+              <div className="grid gap-2">
+                <Label htmlFor="manual-tour">Tour</Label>
+                <select
+                  id="manual-tour"
+                  className="h-11 rounded-md border bg-background px-3 text-sm"
+                  value={newSessionTourId}
+                  onChange={event => setNewSessionTourId(event.target.value)}
+                >
+                  <option value="">Selecciona un tour</option>
+                  {(toursQuery.data ?? []).map(tour => (
+                    <option key={tour.id} value={tour.id}>{tour.name}</option>
                   ))}
+                </select>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-2">
+                  <Label htmlFor="manual-start">Inicio</Label>
+                  <Input id="manual-start" type="datetime-local" value={newSessionStart} onChange={event => setNewSessionStart(event.target.value)} />
                 </div>
-              </ScrollArea>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="manual-end">Fin</Label>
+                  <Input id="manual-end" type="datetime-local" value={newSessionEnd} onChange={event => setNewSessionEnd(event.target.value)} />
+                </div>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-2">
+                  <Label htmlFor="manual-capacity">Capacidad</Label>
+                  <Input id="manual-capacity" type="number" min="1" value={newSessionCapacity} onChange={event => setNewSessionCapacity(event.target.value)} />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="manual-price">Precio opcional (USD)</Label>
+                  <Input id="manual-price" type="number" min="0" step="0.01" value={newSessionPriceOverride} onChange={event => setNewSessionPriceOverride(event.target.value)} />
+                </div>
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="manual-point">Punto de encuentro opcional</Label>
+                <Input id="manual-point" value={newSessionMeetingPoint} onChange={event => setNewSessionMeetingPoint(event.target.value)} />
+              </div>
+              <Button type="submit" disabled={createSessionMutation.isPending}>
+                {createSessionMutation.isPending ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Creando salida…
+                  </>
+                ) : (
+                  "Crear salida"
+                )}
+              </Button>
+            </form>
+          ) : null}
+        </CardContent>
+      </Card>
     </div>
   );
 
-  const reservationView = (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1.25fr),minmax(0,0.95fr)]">
-      <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Reservas por salida</CardTitle>
-            <CardDescription>
-              Usa el calendario de “Salidas” para elegir un día. Aquí puedes revisar de un vistazo la salida actualmente seleccionada y sus pasajeros.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {selectedEvent ? (
-              <div className="space-y-4">
-                <div className="rounded-2xl border bg-muted/40 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <p className="text-base font-semibold text-foreground">{selectedEvent.tourName}</p>
-                      <p className="mt-1 text-sm text-muted-foreground">{selectedEvent.dateTimeLabel}</p>
+  const scheduleView = (
+    <div className="space-y-6" data-testid="admin-date-explorer">
+      <div className="grid gap-3 md:grid-cols-3">
+        <div className="rounded-2xl border bg-card px-4 py-4">
+          <p className="text-sm font-semibold text-foreground">1. Elige fecha</p>
+          <p className="mt-1 text-sm text-muted-foreground">Abre solo el día que quieres gestionar.</p>
+        </div>
+        <div className="rounded-2xl border bg-card px-4 py-4">
+          <p className="text-sm font-semibold text-foreground">2. Abre un tour</p>
+          <p className="mt-1 text-sm text-muted-foreground">Verás únicamente las salidas de esa fecha.</p>
+        </div>
+        <div className="rounded-2xl border bg-card px-4 py-4">
+          <p className="text-sm font-semibold text-foreground">3. Revisa reservas</p>
+          <p className="mt-1 text-sm text-muted-foreground">Consulta pasajeros y cancela si hace falta.</p>
+        </div>
+      </div>
+
+      <StepCard
+        step="Paso 1"
+        title="Selecciona una fecha"
+        description="La agenda se simplifica a un solo día a la vez para que en móvil siempre sepas dónde estás."
+      >
+        <div className="space-y-4">
+          <Calendar
+            mode="single"
+            selected={calendarModel.selectedDateKey ? dateKeyToDate(calendarModel.selectedDateKey) : undefined}
+            onSelect={date => {
+              if (!date) return;
+              setSelectedDateKey(toAdminDateKey(date.getTime()));
+              setSelectedSessionId(null);
+            }}
+            modifiers={{
+              hasTours: calendarModel.days.map(day => day.date),
+              hasCanceled: calendarModel.days.filter(day => day.hasCanceledSession).map(day => day.date),
+              hasSoldOut: calendarModel.days.filter(day => day.hasSoldOutSession).map(day => day.date),
+            }}
+            modifiersClassNames={{
+              hasTours: "bg-primary/10 font-semibold text-primary",
+              hasCanceled: "ring-1 ring-destructive/40",
+              hasSoldOut: "ring-1 ring-amber-500/40",
+            }}
+            className="mx-auto rounded-2xl border"
+          />
+          <div className="rounded-2xl bg-muted/40 p-4">
+            <p className="text-sm font-medium text-foreground">
+              {selectedDay ? selectedDay.label : "Selecciona una fecha del calendario para empezar."}
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {selectedDay
+                ? `${selectedDay.sessionCount} salida(s), ${selectedDay.totalReservations} reserva(s) activas y ${selectedDay.totalAttendees} asistente(s) previstos.`
+                : "Una vez elijas un día, el resto de la pantalla se reducirá solo a esa operación diaria."}
+            </p>
+            {selectedDay ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {selectedDay.tourNames.map(name => (
+                  <Badge key={name} variant="secondary">{name}</Badge>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </StepCard>
+
+      <StepCard
+        step="Paso 2"
+        title="Tours de la fecha elegida"
+        description={
+          calendarModel.selectedDateKey
+            ? `Solo ves las salidas del ${formatDateKeyLabel(calendarModel.selectedDateKey)}.`
+            : "Después de elegir fecha, aquí aparecerán únicamente los tours de ese día."
+        }
+      >
+        {calendarModel.selectedDayEvents.length === 0 ? (
+          <EmptyState
+            title="No hay tours en la fecha seleccionada"
+            description="Prueba con otro día del calendario o crea una salida manual desde Resumen si necesitas abrir una sesión puntual."
+          />
+        ) : (
+          <div className="space-y-3">
+            {calendarModel.selectedDayEvents.map(event => {
+              const isActive = event.id === selectedEvent?.id;
+              return (
+                <div key={event.id} className={`rounded-2xl border p-4 ${isActive ? "border-primary bg-primary/5" : "bg-card"}`}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-base font-semibold text-foreground">{event.tourName}</p>
+                        <Badge variant={statusBadgeVariant(event.status)}>{formatSessionStatus(event.status)}</Badge>
+                      </div>
+                      <p className="text-sm text-muted-foreground">{event.dateTimeLabel}</p>
+                      <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <MapPin className="h-4 w-4" />
+                        {event.meetingPointLabel}
+                      </p>
                     </div>
-                    <Badge variant={statusBadgeVariant(selectedEvent.status)}>{formatSessionStatus(selectedEvent.status)}</Badge>
+                    <div className="rounded-xl bg-muted/40 px-3 py-2 text-right text-sm">
+                      <p className="font-medium text-foreground">{event.reservationCount} reserva(s)</p>
+                      <p className="mt-1 text-muted-foreground">Ocupación {event.occupancyLabel}</p>
+                    </div>
                   </div>
-                  <div className="mt-4 grid gap-3 md:grid-cols-3">
-                    <div className="rounded-xl bg-background p-3 text-sm">
-                      <p className="font-medium text-foreground">Reservas activas</p>
-                      <p className="mt-1 text-muted-foreground">{selectedEvent.reservationCount}</p>
-                    </div>
-                    <div className="rounded-xl bg-background p-3 text-sm">
-                      <p className="font-medium text-foreground">Asistencia prevista</p>
-                      <p className="mt-1 text-muted-foreground">{selectedEvent.bookedAttendees}</p>
-                    </div>
-                    <div className="rounded-xl bg-background p-3 text-sm">
-                      <p className="font-medium text-foreground">Plazas libres</p>
-                      <p className="mt-1 text-muted-foreground">{selectedEvent.availableSpots}</p>
-                    </div>
+
+                  {event.status === "canceled" ? (
+                    <p className="mt-3 rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                      Motivo: {event.cancelReason}
+                    </p>
+                  ) : null}
+
+                  <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                    <Button type="button" className="sm:flex-1" onClick={() => setSelectedSessionId(event.id)}>
+                      {isActive ? "Tour abierto" : "Ver reservas"}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      className="sm:flex-1"
+                      disabled={event.status === "canceled" || cancelSessionMutation.isPending}
+                      onClick={() => void handleCancelSession(event.id)}
+                    >
+                      Cancelar tour
+                    </Button>
                   </div>
                 </div>
-                {selectedEvent.reservationContacts.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed p-6 text-sm text-muted-foreground">
-                    La salida seleccionada no tiene reservas activas.
+              );
+            })}
+          </div>
+        )}
+      </StepCard>
+
+      <StepCard
+        step="Paso 3"
+        title={selectedEvent ? `Reservas de ${selectedEvent.tourName}` : "Reservas del tour abierto"}
+        description={
+          selectedEvent
+            ? `Consulta pasajeros, referencias y pagos de la salida de las ${selectedEvent.startLabel}.`
+            : "Al abrir un tour, aquí verás sus reservas y el contexto operativo de esa salida."
+        }
+      >
+        <div data-testid="admin-selected-tour-bookings">
+          {!selectedEvent ? (
+            <EmptyState
+              title="Todavía no has abierto un tour"
+              description="Primero toca una fecha y luego pulsa “Ver reservas” en uno de los tours de ese día."
+            />
+          ) : (
+            <div className="space-y-4">
+              <div className="rounded-2xl border bg-muted/40 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-base font-semibold text-foreground">{selectedEvent.tourName}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{selectedEvent.dateTimeLabel}</p>
                   </div>
-                ) : (
+                  <Badge variant={statusBadgeVariant(selectedEvent.status)}>{formatSessionStatus(selectedEvent.status)}</Badge>
+                </div>
+                <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                  <div className="rounded-xl bg-background p-3 text-sm">
+                    <p className="font-medium text-foreground">Reservas activas</p>
+                    <p className="mt-1 text-muted-foreground">{selectedEvent.reservationCount}</p>
+                  </div>
+                  <div className="rounded-xl bg-background p-3 text-sm">
+                    <p className="font-medium text-foreground">Asistencia prevista</p>
+                    <p className="mt-1 text-muted-foreground">{selectedEvent.bookedAttendees}</p>
+                  </div>
+                  <div className="rounded-xl bg-background p-3 text-sm">
+                    <p className="font-medium text-foreground">Plazas libres</p>
+                    <p className="mt-1 text-muted-foreground">{selectedEvent.availableSpots}</p>
+                  </div>
+                </div>
+              </div>
+
+              {selectedEvent.reservationContacts.length === 0 ? (
+                <EmptyState
+                  title="Sin reservas activas"
+                  description="Esta salida no tiene pasajeros activos registrados en este momento."
+                />
+              ) : (
+                <ScrollArea className="max-h-[520px] pr-1 sm:pr-3">
                   <div className="space-y-3">
                     {selectedEvent.reservationContacts.map(contact => (
                       <div key={contact.bookingId} className="rounded-2xl border p-4">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
-                            <p className="font-medium text-foreground">{contact.customerName}</p>
+                            <p className="text-sm font-semibold text-foreground">{contact.customerName}</p>
                             <p className="text-sm text-muted-foreground">{contact.customerEmail}</p>
                           </div>
                           <Badge variant="outline">{formatBookingStatus(contact.status)}</Badge>
                         </div>
-                        <p className="mt-3 text-sm text-muted-foreground">
-                          {contact.attendeeCount} asistente(s) · {formatCurrency(contact.totalPriceCents, contact.currency)}
-                        </p>
-                        <p className="mt-2 text-sm text-muted-foreground">Notas: {contact.attendeeNotes}</p>
+                        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                          <div className="rounded-xl bg-muted/40 p-3 text-sm">
+                            <p className="font-medium text-foreground">Reserva {contact.publicReference}</p>
+                            <p className="mt-1 text-muted-foreground">{contact.attendeeCount} asistente(s)</p>
+                            <p className="mt-1 text-muted-foreground">Importe {formatCurrency(contact.totalPriceCents, contact.currency)}</p>
+                          </div>
+                          <div className="rounded-xl bg-muted/40 p-3 text-sm text-muted-foreground">
+                            <p>Creada: {contact.createdAtLabel}</p>
+                            <p className="mt-1">Pagada: {contact.paidAtLabel}</p>
+                          </div>
+                        </div>
+                        <p className="mt-3 rounded-xl bg-background p-3 text-sm text-muted-foreground">{contact.attendeeNotes}</p>
                       </div>
                     ))}
                   </div>
-                )}
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-dashed p-6 text-sm text-muted-foreground">
-                Selecciona una fecha y luego un tour desde la sección “Salidas” para abrir aquí su detalle de reservas.
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+                </ScrollArea>
+              )}
+            </div>
+          )}
+        </div>
+      </StepCard>
 
-      <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Reservas recientes</CardTitle>
-            <CardDescription>
-              Vista rápida de las últimas compras para responder consultas o validar información sin cambiar de sección.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Bloquear una o varias fechas</CardTitle>
+          <CardDescription>
+            Esta acción queda plegada para reducir ruido en móvil. Ábrela solo cuando necesites cancelar y bloquear fechas completas.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Button type="button" variant="outline" className="w-full" onClick={() => setShowBlockDates(value => !value)}>
+            <Ban className="mr-2 h-4 w-4" />
+            {showBlockDates ? "Ocultar bloqueo de fechas" : "Mostrar bloqueo de fechas"}
+          </Button>
+
+          {showBlockDates ? (
+            <div className="space-y-4">
+              <Calendar
+                mode="multiple"
+                selected={batchSelectedDates}
+                onSelect={dates => setBatchSelectedDates(dates ?? [])}
+                className="mx-auto rounded-2xl border"
+              />
+              <div className="rounded-2xl border bg-muted/40 p-4">
+                <p className="text-sm font-medium text-foreground">
+                  {batchSelectedDateKeys.length === 0
+                    ? "Aún no has seleccionado fechas para bloquear."
+                    : `${batchSelectedDateKeys.length} fecha(s) lista(s) para bloqueo.`}
+                </p>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {batchCancelableEvents.length > 0
+                    ? `La acción cancelará ${batchCancelableEvents.length} salida(s) todavía activas y dejará esos días fuera de reserva.`
+                    : "Si una fecha ya estaba cancelada o no tiene salidas activas, se mantendrá sin cambios y seguirá bloqueada para futuras regeneraciones."}
+                </p>
+                {batchSelectedDateKeys.length > 0 ? (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {batchSelectedDateKeys.map(dateKey => (
+                      <Badge key={dateKey} variant="secondary">{formatDateKeyLabel(dateKey)}</Badge>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+              <Button
+                type="button"
+                variant="destructive"
+                className="w-full"
+                disabled={batchSelectedDateKeys.length === 0 || cancelDatesMutation.isPending}
+                onClick={() => void handleCancelSelectedDates()}
+              >
+                {cancelDatesMutation.isPending ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Bloqueando fechas…
+                  </>
+                ) : (
+                  <>
+                    <Ban className="mr-2 h-4 w-4" />
+                    Cancelar y bloquear fechas seleccionadas
+                  </>
+                )}
+              </Button>
+            </div>
+          ) : null}
+        </CardContent>
+      </Card>
+    </div>
+  );
+
+  const reservationView = (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Reservas</CardTitle>
+          <CardDescription>
+            Busca por referencia, email, nombre o tour. La vista se simplifica para responder rápido desde el móvil.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={bookingSearch}
+              onChange={event => setBookingSearch(event.target.value)}
+              placeholder="Buscar reserva, email o cliente"
+              className="pl-9"
+            />
+          </div>
+
+          {filteredBookings.length === 0 ? (
+            <EmptyState
+              title="No se encontraron reservas"
+              description="Prueba con otra búsqueda o vuelve a la agenda para revisar reservas dentro de una salida concreta."
+            />
+          ) : (
             <div className="space-y-3">
-              {recentBookings.map(record => (
+              {filteredBookings.map(record => (
                 <div key={record.booking.id} className="rounded-2xl border p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="font-medium text-foreground">{record.tour?.name ?? `Tour #${record.booking.tourId}`}</p>
-                      <p className="text-sm text-muted-foreground">{record.booking.publicReference}</p>
+                      <p className="text-sm text-muted-foreground">Reserva {record.booking.publicReference}</p>
                     </div>
                     <Badge variant="outline">{formatBookingStatus(record.booking.status)}</Badge>
                   </div>
-                  <p className="mt-3 text-sm text-muted-foreground">
-                    {record.session ? formatDateTime(record.session.startsAtUtcMs) : "Salida pendiente"}
-                  </p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {record.booking.customerName || "Sin nombre"} · {record.booking.customerEmail || "Sin email"}
-                  </p>
+                  <div className="mt-3 space-y-1 text-sm text-muted-foreground">
+                    <p>{record.session ? formatDateTime(record.session.startsAtUtcMs) : "Salida pendiente"}</p>
+                    <p>{record.booking.customerName || "Sin nombre"} · {record.booking.customerEmail || "Sin email"}</p>
+                    <p>{record.booking.attendeeCount} asistente(s) · {formatCurrency(record.booking.totalPriceCents, record.booking.currency)}</p>
+                  </div>
                 </div>
               ))}
             </div>
-          </CardContent>
-        </Card>
-      </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 
   const cancellationsView = (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1.2fr),minmax(0,0.8fr)]">
+    <div className="space-y-6">
       <Card>
         <CardHeader>
           <CardTitle>Solicitudes de cancelación</CardTitle>
           <CardDescription>
-            Revisa los pedidos abiertos, apruébalos o recházalos y mantén trazabilidad operativa desde un único panel.
+            Gestiona las solicitudes abiertas desde una sola columna, con botones grandes y una lectura clara en móvil.
           </CardDescription>
         </CardHeader>
         <CardContent>
           {pendingCancellations.length === 0 ? (
-            <div className="rounded-2xl border border-dashed p-6 text-sm text-muted-foreground">
-              No hay solicitudes de cancelación pendientes en este momento.
-            </div>
+            <EmptyState
+              title="No hay solicitudes pendientes"
+              description="Cuando entre una nueva petición de cancelación aparecerá aquí para revisión."
+            />
           ) : (
             <div className="space-y-4">
               {pendingCancellations.map(request => {
@@ -723,14 +904,15 @@ export default function AdminPage({ section }: AdminPageProps) {
                     <p className="mt-3 text-sm text-muted-foreground">
                       Solicitada el {request.requestedAt?.toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" })}
                     </p>
-                    <div className="mt-4 flex flex-wrap gap-3">
+                    <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                       <Button
                         type="button"
+                        className="sm:flex-1"
                         onClick={() =>
                           void resolveCancellationMutation.mutateAsync({
                             cancellationId: request.id,
                             approve: true,
-                            adminNotes: "Aprobada desde el panel administrativo rediseñado.",
+                            adminNotes: "Aprobada desde el panel administrativo simplificado.",
                           })
                         }
                         disabled={resolveCancellationMutation.isPending}
@@ -740,16 +922,17 @@ export default function AdminPage({ section }: AdminPageProps) {
                       <Button
                         type="button"
                         variant="outline"
+                        className="sm:flex-1"
                         onClick={() =>
                           void resolveCancellationMutation.mutateAsync({
                             cancellationId: request.id,
                             approve: false,
-                            adminNotes: "Rechazada desde el panel administrativo rediseñado.",
+                            adminNotes: "Rechazada desde el panel administrativo simplificado.",
                           })
                         }
                         disabled={resolveCancellationMutation.isPending}
                       >
-                        Rechazar y reactivar reserva
+                        Rechazar y reactivar
                       </Button>
                     </div>
                   </div>
@@ -759,196 +942,70 @@ export default function AdminPage({ section }: AdminPageProps) {
           )}
         </CardContent>
       </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Resumen operativo</CardTitle>
-          <CardDescription>Indicadores rápidos para anticipar conflictos de agenda o de atención al cliente.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="rounded-2xl border bg-muted/40 p-4">
-            <p className="text-sm font-medium text-foreground">Reservas en seguimiento</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight">{activeBookingsCount}</p>
-          </div>
-          <div className="rounded-2xl border bg-muted/40 p-4">
-            <p className="text-sm font-medium text-foreground">Fechas seleccionadas para bloqueo</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight">{batchSelectedDateKeys.length}</p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Puedes preparar el bloqueo masivo desde la sección “Salidas”.
-            </p>
-          </div>
-          <div className="rounded-2xl border bg-muted/40 p-4">
-            <p className="text-sm font-medium text-foreground">Próxima fecha activa</p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {calendarModel.days[0] ? formatDateKeyLabel(calendarModel.days[0].dateKey) : "Sin salidas futuras registradas."}
-            </p>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 
-  const summaryView = (
-    <div className="space-y-6">
-      <Card className="overflow-hidden border-primary/20 bg-[radial-gradient(circle_at_top_left,rgba(59,130,246,0.14),transparent_45%),radial-gradient(circle_at_bottom_right,rgba(14,165,233,0.10),transparent_35%)]">
-        <CardHeader className="pb-4">
-          <CardTitle className="text-2xl font-semibold tracking-tight">Centro de control administrativo</CardTitle>
-          <CardDescription>
-            El panel ahora prioriza un flujo más claro: eliges una fecha, ves únicamente los tours de ese día y, al abrir uno, accedes al detalle individual de sus reservas.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-3">
-          <Button asChild>
-            <a href="/admin/salidas">Abrir gestión por fechas</a>
-          </Button>
-          <Button asChild variant="outline">
-            <a href="/admin/cancelaciones">Revisar cancelaciones</a>
-          </Button>
-        </CardContent>
-      </Card>
+  const viewBySection: Record<AdminSection, React.ReactNode> = {
+    resumen: summaryView,
+    salidas: scheduleView,
+    reservas: reservationView,
+    cancelaciones: cancellationsView,
+  };
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr),minmax(0,0.85fr)]">
-        <Card>
-          <CardHeader>
-            <CardTitle>Próximos días con actividad</CardTitle>
-            <CardDescription>
-              Vista compacta para saber qué fechas requerirán seguimiento operativo en las próximas jornadas.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {calendarModel.days.slice(0, 6).map(day => (
-                <div key={day.dateKey} className="rounded-2xl border p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p className="font-medium text-foreground">{day.label}</p>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        {day.sessionCount} salida(s) · {day.totalReservations} reserva(s)
-                      </p>
-                    </div>
-                    <Badge variant={day.hasCanceledSession ? "destructive" : "outline"}>
-                      {day.hasCanceledSession ? "Con cancelaciones" : "Operativa"}
-                    </Badge>
-                  </div>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {day.tourNames.map(name => (
-                      <Badge key={name} variant="secondary">{name}</Badge>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+  const titleBySection: Record<AdminSection, string> = {
+    resumen: "Resumen operativo",
+    salidas: "Agenda por fecha",
+    reservas: "Reservas",
+    cancelaciones: "Cancelaciones",
+  };
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Nueva salida</CardTitle>
-            <CardDescription>
-              Mantén la creación manual disponible, pero dentro de un bloque más corto y fácil de entender.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form className="space-y-4" onSubmit={handleCreateSession}>
-              <div className="space-y-2">
-                <Label htmlFor="tourId">Tour</Label>
-                <select
-                  id="tourId"
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm ring-offset-background"
-                  value={newSessionTourId}
-                  onChange={event => setNewSessionTourId(event.target.value)}
-                >
-                  <option value="">Selecciona un tour</option>
-                  {(toursQuery.data ?? []).map(tour => (
-                    <option key={tour.id} value={tour.id}>{tour.name}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="startsAt">Inicio</Label>
-                  <Input id="startsAt" type="datetime-local" value={newSessionStart} onChange={event => setNewSessionStart(event.target.value)} />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="endsAt">Fin</Label>
-                  <Input id="endsAt" type="datetime-local" value={newSessionEnd} onChange={event => setNewSessionEnd(event.target.value)} />
-                </div>
-              </div>
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="capacity">Capacidad</Label>
-                  <Input id="capacity" type="number" min="1" max="100" value={newSessionCapacity} onChange={event => setNewSessionCapacity(event.target.value)} />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="priceOverride">Precio personalizado (USD)</Label>
-                  <Input id="priceOverride" type="number" min="0" step="0.01" value={newSessionPriceOverride} onChange={event => setNewSessionPriceOverride(event.target.value)} />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="meetingPoint">Punto de encuentro</Label>
-                <Textarea id="meetingPoint" value={newSessionMeetingPoint} onChange={event => setNewSessionMeetingPoint(event.target.value)} placeholder="Opcional. Se usa si necesitas sobreescribir el punto estándar del tour." />
-              </div>
-              <Button type="submit" className="w-full" disabled={createSessionMutation.isPending}>
-                {createSessionMutation.isPending ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Creando salida…
-                  </>
-                ) : (
-                  <>
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Crear salida
-                  </>
-                )}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
-  );
+  const descriptionBySection: Record<AdminSection, string> = {
+    resumen: "Accesos rápidos y métricas para entrar enseguida en la tarea que necesitas resolver.",
+    salidas: "Flujo simplificado en tres pasos: fecha, tour y reservas.",
+    reservas: "Búsqueda rápida de reservas sin depender de otra vista intermedia.",
+    cancelaciones: "Resolución clara de solicitudes pendientes con acciones directas.",
+  };
 
   return (
-    <DashboardLayout menuItems={menuItems} headerLinks={headerLinks} title="Administración de Boston Tours">
+    <DashboardLayout menuItems={menuItems} headerLinks={headerLinks} title="Administración">
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight text-foreground">Administración operativa</h1>
-            <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-              La navegación lateral ya divide el panel en vistas reales y la gestión de salidas se centra en fechas, tours del día y reservas individuales.
-            </p>
+        <div className="space-y-3">
+          <Badge variant="outline" className="rounded-full px-3 py-1 text-xs font-medium">
+            Panel simplificado para móvil
+          </Badge>
+          <div className="space-y-2">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{titleBySection[currentSection]}</h1>
+            <p className="max-w-3xl text-sm text-muted-foreground sm:text-base">{descriptionBySection[currentSection]}</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <div className="flex items-center gap-2 rounded-full border bg-background px-3 py-1.5">
-              <Users className="h-4 w-4" />
-              {activeBookingsCount} reservas activas
-            </div>
-            <div className="flex items-center gap-2 rounded-full border bg-background px-3 py-1.5">
-              <CalendarRange className="h-4 w-4" />
-              {calendarModel.days.length} fechas operativas
-            </div>
-          </div>
+          <SectionTabs currentSection={currentSection} />
         </div>
 
-        {summaryCards}
+        {viewBySection[currentSection]}
 
-        <Separator />
-
-        {currentSection === "resumen" ? summaryView : null}
-        {currentSection === "salidas" ? dateExplorer : null}
-        {currentSection === "reservas" ? reservationView : null}
-        {currentSection === "cancelaciones" ? cancellationsView : null}
-
-        <Card className="border-dashed bg-muted/20">
+        <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <AlertTriangle className="h-4 w-4" />
-              Regla operativa actual
-            </CardTitle>
+            <CardTitle className="text-lg">Recordatorio de uso rápido</CardTitle>
             <CardDescription>
-              Cuando cancelas una salida individual o bloqueas varias fechas, esas salidas quedan fuera de venta y ya no aceptan nuevas reservas desde la experiencia pública.
+              Para la mayoría de tareas diarias, basta con abrir “Salidas”, elegir una fecha y luego tocar el tour que quieres revisar.
             </CardDescription>
           </CardHeader>
+          <CardContent className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl border bg-muted/40 p-4 text-sm">
+              <CalendarRange className="mb-2 h-5 w-5 text-primary" />
+              <p className="font-medium text-foreground">Gestionar una salida concreta</p>
+              <p className="mt-1 text-muted-foreground">Usa la vista “Salidas” y sigue los tres pasos en orden.</p>
+            </div>
+            <div className="rounded-2xl border bg-muted/40 p-4 text-sm">
+              <Users className="mb-2 h-5 w-5 text-primary" />
+              <p className="font-medium text-foreground">Responder una duda de cliente</p>
+              <p className="mt-1 text-muted-foreground">Abre “Reservas” y busca por referencia, nombre o email.</p>
+            </div>
+            <div className="rounded-2xl border bg-muted/40 p-4 text-sm">
+              <AlertTriangle className="mb-2 h-5 w-5 text-primary" />
+              <p className="font-medium text-foreground">Cancelar una fecha completa</p>
+              <p className="mt-1 text-muted-foreground">Desde “Salidas”, abre el bloque de fechas y confirma la selección.</p>
+            </div>
+          </CardContent>
         </Card>
       </div>
     </DashboardLayout>
