@@ -46,14 +46,14 @@ describe("customer booking email rendering", () => {
       totalPriceCents: 22500,
       publicReference: "BOS-TEST-001",
       meetingPoint: "Boston Public Library, Copley Square",
-      customerPhone: "(617) 901-3793",
+      customerPhone: "(617) 901-3685",
       attendeeNotes: "Llegaremos unos minutos antes.",
     });
 
     expect(html).toContain("<!doctype html>");
     expect(html).toContain("Maria Olga Isaza");
-    expect(html).toContain("(617) 901-3793");
-    expect(html).toContain("https://wa.me/16179013793");
+    expect(html).toContain("(617) 901-3685");
+    expect(html).toContain("https://wa.me/16179013685");
     expect(html).toContain("BOS-TEST-001");
     expect(html).toContain("Boston Public Library, Copley Square");
     expect(html).toContain("Ver punto de encuentro en Google Maps");

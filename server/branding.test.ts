@@ -26,9 +26,9 @@ describe("Boston Urban Tours branding", () => {
     const brand = readProjectFile("shared/brand.ts");
 
     expect(brand).toContain('export const BRAND_CONTACT_NAME = "Maria Olga Isaza";');
-    expect(brand).toContain('export const BRAND_CONTACT_PHONE_DISPLAY = "(617) 901-3793";');
-    expect(brand).toContain('export const BRAND_CONTACT_PHONE_LINK = "tel:+16179013793";');
-    expect(brand).toContain('export const BRAND_CONTACT_WHATSAPP_LINK = "https://wa.me/16179013793";');
+    expect(brand).toContain('export const BRAND_CONTACT_PHONE_DISPLAY = "(617) 901-3685";');
+    expect(brand).toContain('export const BRAND_CONTACT_PHONE_LINK = "tel:+16179013685";');
+    expect(brand).toContain('export const BRAND_CONTACT_WHATSAPP_LINK = "https://wa.me/16179013685";');
   });
 
   it("renders branded email HTML with the company logo and footer links in the shared template", () => {
