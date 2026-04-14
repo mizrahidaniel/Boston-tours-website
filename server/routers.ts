@@ -418,7 +418,7 @@ export const appRouter = router({
 
           const checkoutSession = await stripe.checkout.sessions.create({
             mode: "payment",
-            ui_mode: "embedded" as never,
+            ui_mode: "embedded_page" as never,
             redirect_on_completion: "always",
             return_url: `${origin}/cuenta?checkout=success&booking=${booking.publicReference}&session_id={CHECKOUT_SESSION_ID}`,
             allow_promotion_codes: true,

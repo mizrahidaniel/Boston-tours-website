@@ -191,6 +191,7 @@ describe("bookings.createCheckout Stripe customer recovery", () => {
       customer: "cus_live_new_456",
       customer_email: undefined,
       client_reference_id: "7",
+      ui_mode: "embedded_page",
     }));
     expect(result).toEqual({
       bookingReference: "BOS-TEST123",

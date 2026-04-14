@@ -103,3 +103,5 @@
 - [x] Solicitar y configurar de forma segura las nuevas credenciales de Stripe necesarias para la integración real embebida.
 - [x] Corregir el error de Stripe "No such customer" durante el checkout en vivo cuando el usuario conserva un stripe_customer_id antiguo de sandbox o de otra cuenta.
 - [x] Añadir cobertura de regresión para recrear el cliente de Stripe o limpiar el ID almacenado cuando Stripe responda que el customer no existe en modo live.
+- [x] Corregir el error de Stripe que rechaza `ui_mode: embedded` y actualizar el checkout al nuevo modo embebido admitido.
+- [x] Añadir o actualizar pruebas de regresión para cubrir la nueva configuración de `ui_mode` en el flujo de pago en vivo.
