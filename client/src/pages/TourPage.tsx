@@ -7,9 +7,16 @@ import { trpc } from "@/lib/trpc";
 import { applyTourSeo } from "@/lib/homeSeo";
 import { shouldAutoScrollToReservation, syncReservationHash } from "@/lib/reservationResume";
 import { getLoginUrl } from "@/const";
-import { ArrowLeft, CalendarDays, Clock3, Loader2, MapPin, Users } from "lucide-react";
+import { ArrowLeft, CalendarDays, Clock3, Loader2, MapPin, Minus, Plus, Users } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+
+const MAX_BOOKING_ATTENDEES = 10;
+
+function clampAttendeeCount(value: number, maxAllowed = MAX_BOOKING_ATTENDEES) {
+  if (!Number.isFinite(value)) return 1;
+  return Math.max(1, Math.min(maxAllowed, Math.trunc(value)));
+}
 
 function toDateKey(timestamp: number) {
   return new Intl.DateTimeFormat("en-CA", {
@@ -44,7 +51,7 @@ function getReservationIntent() {
   return {
     shouldResumeReservation: searchParams.get("intent") === "reserve",
     sessionId: Number.isInteger(rawSessionId) && rawSessionId > 0 ? rawSessionId : null,
-    attendeeCount: Number.isInteger(rawAttendeeCount) && rawAttendeeCount > 0 ? Math.min(rawAttendeeCount, 10) : null,
+    attendeeCount: Number.isInteger(rawAttendeeCount) && rawAttendeeCount > 0 ? Math.min(rawAttendeeCount, MAX_BOOKING_ATTENDEES) : null,
   };
 }
 
@@ -125,6 +132,14 @@ export default function TourPage({ slug }: { slug: string }) {
     () => selectedSessions.find(session => session.id === selectedSessionId) ?? selectedSessions[0],
     [selectedSessionId, selectedSessions],
   );
+  const maxSelectableAttendees = Math.max(
+    1,
+    Math.min(MAX_BOOKING_ATTENDEES, selectedSession?.availableSpots ?? MAX_BOOKING_ATTENDEES),
+  );
+
+  useEffect(() => {
+    setAttendeeCount(currentCount => clampAttendeeCount(currentCount, maxSelectableAttendees));
+  }, [maxSelectableAttendees]);
 
   useEffect(() => {
     if (!tour || !reservationIntent.shouldResumeReservation || !reservationIntent.sessionId) {
@@ -426,16 +441,48 @@ export default function TourPage({ slug }: { slug: string }) {
 
             <div className="mt-6 space-y-4 rounded-[1.5rem] bg-slate-50 p-4">
               <div>
-                <label htmlFor="attendeeCount" className="text-sm font-medium text-slate-700">Número de asistentes</label>
-                <input
-                  id="attendeeCount"
-                  type="number"
-                  min={1}
-                  max={10}
-                  value={attendeeCount}
-                  onChange={event => setAttendeeCount(Math.max(1, Math.min(10, Number(event.target.value) || 1)))}
-                  className="mt-2 w-full rounded-2xl border bg-white px-4 py-3"
-                />
+                <div className="flex items-center justify-between gap-3">
+                  <label htmlFor="attendeeCount" className="text-sm font-medium text-slate-700">Número de asistentes</label>
+                  <p className="text-xs text-slate-500">Máximo {maxSelectableAttendees}</p>
+                </div>
+                <div className="mt-2 flex items-center gap-3 rounded-[1.5rem] border bg-white p-2 shadow-sm">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 w-11 shrink-0 rounded-2xl"
+                    onClick={() => setAttendeeCount(currentCount => clampAttendeeCount(currentCount - 1, maxSelectableAttendees))}
+                    disabled={attendeeCount <= 1}
+                    aria-label="Reducir asistentes"
+                  >
+                    <Minus className="h-4 w-4" />
+                  </Button>
+                  <input
+                    id="attendeeCount"
+                    type="number"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    min={1}
+                    max={maxSelectableAttendees}
+                    value={attendeeCount}
+                    onChange={event => setAttendeeCount(clampAttendeeCount(Number(event.target.value) || 1, maxSelectableAttendees))}
+                    className="min-w-0 flex-1 border-0 bg-transparent text-center text-2xl font-semibold text-slate-950 [appearance:textfield] focus:outline-none focus:ring-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 w-11 shrink-0 rounded-2xl"
+                    onClick={() => setAttendeeCount(currentCount => clampAttendeeCount(currentCount + 1, maxSelectableAttendees))}
+                    disabled={attendeeCount >= maxSelectableAttendees}
+                    aria-label="Aumentar asistentes"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                </div>
+                <p className="mt-2 text-xs text-slate-500">
+                  {selectedSession
+                    ? `Puedes reservar entre 1 y ${maxSelectableAttendees} plaza(s) para esta salida.`
+                    : `Puedes preparar la reserva para hasta ${MAX_BOOKING_ATTENDEES} asistentes antes de elegir horario.`}
+                </p>
               </div>
               <div>
                 <label htmlFor="customerName" className="text-sm font-medium text-slate-700">Nombre para la reserva</label>

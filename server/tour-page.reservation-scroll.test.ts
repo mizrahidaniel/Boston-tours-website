@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 
 import React, { act } from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockMutateAsync = vi.fn();
@@ -107,5 +107,26 @@ describe("TourPage reservation resume scroll", () => {
     expect(attendeeInput.value).toBe("2");
     expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledTimes(1);
     expect(window.location.hash).toBe("#reserva");
+  });
+
+  it("lets the traveler increase the booking party above one person and clamps it to the session capacity", async () => {
+    render(React.createElement(TourPage, { slug: "visita-guiada-mit" }));
+
+    await act(async () => {
+      vi.advanceTimersByTime(150);
+    });
+
+    const attendeeInput = screen.getByLabelText("Número de asistentes") as HTMLInputElement;
+    const increaseButton = screen.getAllByRole("button", { name: /Aumentar asistentes/i })[0] as HTMLButtonElement;
+
+    expect(attendeeInput.value).toBe("2");
+
+    fireEvent.click(increaseButton);
+    fireEvent.click(increaseButton);
+    expect(attendeeInput.value).toBe("4");
+
+    fireEvent.change(attendeeInput, { target: { value: "9" } });
+    expect(attendeeInput.value).toBe("8");
+    expect(screen.getAllByText(/Puedes reservar entre 1 y 8 plaza\(s\) para esta salida\./i)[0]).not.toBeNull();
   });
 });
