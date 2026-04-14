@@ -1,5 +1,5 @@
 type AuthStatePayload = {
-  redirectUri: string;
+  origin: string;
   returnPath: string;
 };
 
@@ -27,33 +27,65 @@ export function sanitizeReturnPath(returnPath?: string | null) {
   return returnPath;
 }
 
-export function buildAuthState(params: { redirectUri: string; returnPath?: string | null }) {
+export function sanitizeOrigin(origin?: string | null) {
+  if (!origin) {
+    return undefined;
+  }
+
+  try {
+    const url = new URL(origin);
+
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      return undefined;
+    }
+
+    return url.origin;
+  } catch {
+    return undefined;
+  }
+}
+
+export function buildAuthState(params: { origin: string; returnPath?: string | null }) {
   const payload: AuthStatePayload = {
-    redirectUri: params.redirectUri,
+    origin: sanitizeOrigin(params.origin) ?? params.origin,
     returnPath: sanitizeReturnPath(params.returnPath),
   };
 
   return encodeBase64(JSON.stringify(payload));
 }
 
+function tryParseOriginFromRedirectUri(redirectUri?: string | null) {
+  if (!redirectUri) {
+    return undefined;
+  }
+
+  try {
+    return new URL(redirectUri).origin;
+  } catch {
+    return undefined;
+  }
+}
+
 export function parseAuthState(state: string) {
   try {
     const decoded = decodeBase64(state);
-    const parsed = JSON.parse(decoded) as Partial<AuthStatePayload>;
+    const parsed = JSON.parse(decoded) as Partial<AuthStatePayload> & { redirectUri?: string };
+    const origin = sanitizeOrigin(parsed.origin) ?? tryParseOriginFromRedirectUri(parsed.redirectUri);
 
-    if (typeof parsed.redirectUri === "string") {
+    if (origin) {
       return {
-        redirectUri: parsed.redirectUri,
+        origin,
         returnPath: sanitizeReturnPath(parsed.returnPath),
       };
     }
   } catch {
     try {
       const decoded = decodeBase64(state);
+      const origin = tryParseOriginFromRedirectUri(decoded);
 
-      if (decoded.startsWith("http://") || decoded.startsWith("https://")) {
+      if (origin) {
         return {
-          redirectUri: decoded,
+          origin,
           returnPath: "/",
         };
       }
@@ -63,7 +95,7 @@ export function parseAuthState(state: string) {
   }
 
   return {
-    redirectUri: undefined,
+    origin: undefined,
     returnPath: "/",
   };
 }

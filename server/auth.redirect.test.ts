@@ -12,12 +12,12 @@ function readProjectFile(relativePath: string) {
 describe("reservation auth redirects", () => {
   it("round-trips a safe return path through auth state", () => {
     const state = buildAuthState({
-      redirectUri: "https://example.com/api/oauth/callback",
+      origin: "https://example.com",
       returnPath: "/tour/visita-guiada-mit?intent=reserve&session=12#reserva",
     });
 
     expect(parseAuthState(state)).toEqual({
-      redirectUri: "https://example.com/api/oauth/callback",
+      origin: "https://example.com",
       returnPath: "/tour/visita-guiada-mit?intent=reserve&session=12#reserva",
     });
   });
@@ -28,7 +28,7 @@ describe("reservation auth redirects", () => {
 
     const legacyState = Buffer.from("https://example.com/api/oauth/callback", "utf8").toString("base64");
     expect(parseAuthState(legacyState)).toEqual({
-      redirectUri: "https://example.com/api/oauth/callback",
+      origin: "https://example.com",
       returnPath: "/",
     });
   });
@@ -40,7 +40,8 @@ describe("reservation auth redirects", () => {
     expect(tourPage).toContain("buildReservationReturnPath");
     expect(tourPage).toContain('id="reserva"');
     expect(tourPage).toContain("window.location.href = getLoginUrl(returnPath);");
-    expect(oauthCallback).toContain("const { returnPath } = parseAuthState(state);");
-    expect(oauthCallback).toContain("res.redirect(302, returnPath);");
+    expect(oauthCallback).toContain("const { origin, returnPath } = parseAuthState(state);");
+    expect(oauthCallback).toContain('const safeRedirect = origin ? `${origin}${returnPath}` : returnPath;');
+    expect(oauthCallback).toContain("res.redirect(302, safeRedirect);");
   });
 });

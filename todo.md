@@ -39,3 +39,6 @@
 - [x] Revalidar la identidad visual y textual de la marca tras el cambio de nombre
 - [x] Corregir el flujo de inicio de sesión durante la reserva para conservar el contexto del tour y redirigir al usuario a la página correcta tras autenticarse
 - [x] Añadir validación automatizada del retorno post-login desde un intento de reserva
+- [x] Diagnose why the published-domain login flow stalls on the Manus auth landing page after sign-in from a reservation attempt
+- [x] Fix the published OAuth callback/redirect behavior so reservation context resumes correctly on the live domain
+- [ ] Revalidate the published sign-in and reservation return flow after the auth-landing fix

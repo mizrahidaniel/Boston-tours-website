@@ -9,9 +9,10 @@ function getCurrentReturnPath() {
 export const getLoginUrl = (returnPath = getCurrentReturnPath()) => {
   const oauthPortalUrl = import.meta.env.VITE_OAUTH_PORTAL_URL;
   const appId = import.meta.env.VITE_APP_ID;
-  const redirectUri = `${window.location.origin}/api/oauth/callback`;
+  const origin = window.location.origin;
+  const redirectUri = `${origin}/api/oauth/callback`;
   const state = buildAuthState({
-    redirectUri,
+    origin,
     returnPath: sanitizeReturnPath(returnPath),
   });
 

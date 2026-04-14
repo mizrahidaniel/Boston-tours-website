@@ -45,8 +45,9 @@ export function registerOAuthRoutes(app: Express) {
       const cookieOptions = getSessionCookieOptions(req);
       res.cookie(COOKIE_NAME, sessionToken, { ...cookieOptions, maxAge: ONE_YEAR_MS });
 
-      const { returnPath } = parseAuthState(state);
-      res.redirect(302, returnPath);
+      const { origin, returnPath } = parseAuthState(state);
+      const safeRedirect = origin ? `${origin}${returnPath}` : returnPath;
+      res.redirect(302, safeRedirect);
     } catch (error) {
       console.error("[OAuth] Callback failed", error);
       res.status(500).json({ error: "OAuth callback failed" });
