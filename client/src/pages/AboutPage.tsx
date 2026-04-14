@@ -58,7 +58,7 @@ export default function AboutPage() {
               </div>
               <h2 className="mt-4 text-2xl font-semibold text-slate-950">Maria Olga</h2>
               <p className="mt-3 text-sm leading-7 text-slate-600">
-                Por ahora, el canal de contacto habilitado para esta página es su correo provisional mientras se completa la configuración del dominio.
+                Maria Olga está disponible para responder consultas generales, orientar a los viajeros antes de reservar y acompañar la experiencia de Boston Urban Tours con atención cercana en español.
               </p>
               <a
                 href={`mailto:${CONTACT_EMAIL}`}
@@ -110,10 +110,10 @@ export default function AboutPage() {
             <article className="rounded-[1.8rem] border border-black/5 bg-white p-6 shadow-[0_22px_70px_rgba(15,23,42,0.08)]">
               <div className="flex items-center gap-2 text-sm font-medium text-slate-900">
                 <Mail className="h-4 w-4 text-sky-600" />
-                Contacto provisional
+                Contacto
               </div>
               <p className="mt-4 text-sm leading-7 text-slate-600">
-                Mientras se configura el correo con dominio propio, las consultas pueden enviarse a <span className="font-medium text-slate-900">{CONTACT_EMAIL}</span>.
+                Para consultas sobre tours, reservas y detalles prácticos, puedes escribir a <span className="font-medium text-slate-900">{CONTACT_EMAIL}</span>.
               </p>
             </article>
           </div>
@@ -128,7 +128,7 @@ export default function AboutPage() {
                 </span>
                 <h2 className="mt-4 text-3xl font-semibold tracking-tight">¿Quieres conocer primero los tours o escribir directamente?</h2>
                 <p className="mt-4 max-w-2xl text-sm leading-7 text-white/75 md:text-base md:leading-8">
-                  Puedes volver a la portada para explorar las salidas disponibles o contactar ya con Maria Olga usando el correo provisional activo en esta etapa.
+                  Puedes volver a la portada para explorar las salidas disponibles o escribir directamente a Maria Olga si quieres resolver una duda antes de reservar.
                 </p>
               </div>
               <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
