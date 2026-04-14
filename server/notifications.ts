@@ -11,6 +11,10 @@ export type CustomerEmailPayload = {
   eventType: string;
 };
 
+export function formatCustomerSender(fromEmail: string) {
+  return fromEmail.includes("<") ? fromEmail : `Boston Urban Tours <${fromEmail}>`;
+}
+
 export async function sendCustomerEmail(payload: CustomerEmailPayload) {
   if (!ENV.resendApiKey || !ENV.resendFromEmail) {
     await logNotification({
@@ -32,7 +36,7 @@ export async function sendCustomerEmail(payload: CustomerEmailPayload) {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      from: ENV.resendFromEmail,
+      from: formatCustomerSender(ENV.resendFromEmail),
       to: [payload.recipient],
       subject: payload.subject,
       html: payload.html,

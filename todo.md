@@ -81,3 +81,5 @@
 - [x] Fix the admin calendar highlight glitch so every date with scheduled tours is visually marked consistently, including dates like April 19 that show sessions after selection but are not pre-highlighted.
 - [x] Añadir una barra de acciones fija en la parte inferior para la fecha o tour seleccionado dentro del flujo administrativo móvil.
 - [x] Corregir el flujo de reserva para que el usuario pueda seleccionar más de 1 persona al hacer una reserva.
+- [x] Configurar el envío de emails con el nuevo dominio y validar la autenticación necesaria del remitente.
+- [x] Revisar y corregir redirects, callbacks y URLs dependientes del dominio para que funcionen correctamente con bostonurbantours.com.

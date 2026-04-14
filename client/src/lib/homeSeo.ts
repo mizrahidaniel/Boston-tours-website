@@ -20,6 +20,7 @@ export type TourSeoInput = {
 const SITE_NAME = "Boston Urban Tours";
 const DEFAULT_ROBOTS = "index, follow";
 const DEFAULT_TYPE = "website";
+const DEFAULT_SITE_ORIGIN = "https://bostonurbantours.com";
 
 export const HOME_TITLE = "Tours en Boston en español | Boston Urban Tours";
 export const HOME_DESCRIPTION =
@@ -37,14 +38,14 @@ function resolveUrl(path: string | undefined, doc: Document) {
   const location = doc.location;
 
   if (!path) {
-    return location?.href ?? "https://bostontour-gymiweva.manus.space/";
+    return location?.href ?? `${DEFAULT_SITE_ORIGIN}/`;
   }
 
   if (/^https?:\/\//.test(path)) {
     return path;
   }
 
-  const origin = location?.origin ?? "https://bostontour-gymiweva.manus.space";
+  const origin = location?.origin ?? DEFAULT_SITE_ORIGIN;
   return new URL(path, `${origin}/`).toString();
 }
 
