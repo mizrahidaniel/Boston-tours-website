@@ -35,7 +35,6 @@ export function buildCheckoutLineItem({
         images: [tour.heroImageUrl],
         metadata: {
           tour_slug: tour.slug,
-          source_url: tour.sourceUrl,
         },
       },
     },

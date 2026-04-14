@@ -103,6 +103,8 @@ La revisión posterior de la ficha del MIT volvió a confirmar que las imágenes
 | Boston garden | https://d2xsxph8kpxj0f.cloudfront.net/310419663030344068/gymiWeVaJhvwAMKZVf3fG5/boston-garden_41bc66f5.jpg |
 | Boston architecture | https://d2xsxph8kpxj0f.cloudfront.net/310419663030344068/gymiWeVaJhvwAMKZVf3fG5/boston-architecture_da32ba35.jpg |
 
-## Verificación adicional de precios
+## Verificación adicional de precios y contenido desplegable
 
-Se realizó una comprobación adicional sobre la ficha del tour del MIT buscando coincidencias de precio visibles y datos estructurados en el DOM. En esa extracción automática no apareció el precio actual del propio tour del MIT; solo se detectaron precios de actividades relacionadas mostradas en la misma página. Por ahora, el precio del tour del MIT deberá obtenerse por una vía adicional antes de cerrar el contenido final del sitio.
+Una inspección más profunda del HTML guardado de ambas fichas permitió recuperar datos que no aparecían en la extracción inicial. En el bloque de precio de la ficha del MIT figura **30 US$** como importe mostrado en la página. En la ficha de la visita guiada por Boston figura **50 US$** como importe mostrado en la página. En ambos casos, las preguntas frecuentes ocultas en el DOM indican que la confirmación de la reserva es inmediata, que la actividad requiere un **mínimo de 3 participantes** y que el operador es **Boston Urban Tours**, con razón social **Maria Olga Isaza Camacho**.
+
+Estos hallazgos permiten alinear el contenido del sitio propio con la información visible y desplegable de las fichas originales, sin necesidad de mantener menciones explícitas al sitio fuente en la experiencia pública.

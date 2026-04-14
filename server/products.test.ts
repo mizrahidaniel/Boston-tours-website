@@ -7,7 +7,7 @@ const tour = {
   name: "Visita guiada por el MIT",
   shortDescription: "Recorre el campus del MIT con guía en español.",
   heroImageUrl: "https://cdn.example.com/mit.jpg",
-  sourceUrl: "https://www.civitatis.com/es/boston/visita-guiada-mit/",
+  sourceUrl: "https://example.com/internal-source/visita-guiada-mit",
   basePriceCents: 6900,
 } as const;
 
@@ -22,7 +22,7 @@ describe("products helpers", () => {
     expect(getSessionUnitAmount(tour as never, session as never)).toBe(7500);
   });
 
-  it("builds a Stripe line item with Spanish tour context and source metadata", () => {
+  it("builds a Stripe line item with Spanish tour context and booking metadata", () => {
     const result = buildCheckoutLineItem({
       tour: tour as never,
       session: session as never,
@@ -35,7 +35,6 @@ describe("products helpers", () => {
     expect(result.price_data.product_data.images).toEqual([tour.heroImageUrl]);
     expect(result.price_data.product_data.metadata).toMatchObject({
       tour_slug: tour.slug,
-      source_url: tour.sourceUrl,
     });
     expect(result.price_data.product_data.description).toContain("MIT");
   });

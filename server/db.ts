@@ -37,9 +37,9 @@ const seededTours: Array<InsertTour & { sessions: Array<Omit<InsertTourSession, 
     slug: "visita-guiada-mit",
     name: "Visita guiada por el MIT",
     shortDescription:
-      "Recorre en español el emblemático campus del MIT y descubre sus edificios, tradiciones e innovación.",
+      "Recorre en español el campus del MIT, desde Kendall/MIT hasta el Media Lab, y descubre arquitectura icónica, tradiciones e innovación.",
     fullDescription:
-      "Esta visita guiada por el MIT propone un recorrido a pie por uno de los centros académicos más prestigiosos del mundo. El itinerario incluye el Centro Stata, el Great Dome, Killian Court, el Corredor Infinito, la Capilla del MIT, el Auditorio Kresge y el MIT Media Lab, siguiendo la estructura descriptiva observada en la ficha de Civitatis.",
+      "Adéntrate en una de las universidades más prestigiosas del mundo con un recorrido a pie por el MIT. La visita comienza en Kendall/MIT y avanza por el Centro Stata y sus torres Gates y Dreyfoos, el Great Dome inspirado en el Panteón de Roma, Killian Court, el Lobby 7 o Corredor Infinito de 251 metros, la Capilla del MIT, el Auditorio Kresge y el MIT Media Lab, donde concluiremos tras una experiencia de una hora y media centrada en la historia, la arquitectura y la innovación del campus.",
     heroImageUrl:
       "https://d2xsxph8kpxj0f.cloudfront.net/310419663030344068/gymiWeVaJhvwAMKZVf3fG5/mit-hero_ec93af35.jpg",
     galleryJson: JSON.stringify([
@@ -50,10 +50,11 @@ const seededTours: Array<InsertTour & { sessions: Array<Omit<InsertTourSession, 
       "https://d2xsxph8kpxj0f.cloudfront.net/310419663030344068/gymiWeVaJhvwAMKZVf3fG5/mit-kresge_b5669f55.jpg"
     ]),
     highlightsJson: JSON.stringify([
-      "Centro Stata",
+      "Estación de Kendall/MIT",
+      "Centro Stata y torres Gates y Dreyfoos",
       "Great Dome",
       "Killian Court",
-      "Corredor Infinito",
+      "Lobby 7 y Corredor Infinito",
       "Capilla del MIT",
       "Auditorio Kresge",
       "MIT Media Lab"
@@ -63,13 +64,13 @@ const seededTours: Array<InsertTour & { sessions: Array<Omit<InsertTourSession, 
       "Centro Stata",
       "Great Dome",
       "Killian Court",
-      "Lobby 7 o Corredor Infinito",
+      "Lobby 7 y Corredor Infinito de 251 metros",
       "Capilla del MIT",
       "Auditorio Kresge",
       "MIT Media Lab"
     ]),
     durationMinutes: 90,
-    basePriceCents: 6000,
+    basePriceCents: 3000,
     currency: "USD",
     language: "es",
     meetingPoint: "Estación de Kendall/MIT",
@@ -109,9 +110,9 @@ const seededTours: Array<InsertTour & { sessions: Array<Omit<InsertTourSession, 
     slug: "visita-guiada-boston",
     name: "Visita guiada por Boston",
     shortDescription:
-      "Explora en español la historia, la arquitectura y los barrios más emblemáticos del centro de Boston.",
+      "Descubre en español monumentos, barrios históricos y rincones esenciales de Boston desde la Biblioteca Pública hasta North End.",
     fullDescription:
-      "El tour por Boston recorre algunos de los principales hitos históricos y urbanos de la ciudad. La propuesta parte de la Biblioteca Pública de Boston y continúa por Copley Square, Commonwealth Avenue, el Jardín Público, Beacon Hill, el Freedom Trail, la Casa del Estado de Massachusetts, la Old South Meeting House, North End y el Paul Revere Mall, en línea con la información observada en la ficha de Civitatis.",
+      "Conoce la capital de Massachusetts en un recorrido a pie por sus escenarios más emblemáticos. Empezaremos en la Biblioteca Pública de Boston y Copley Square, donde repasaremos el impacto del atentado de la maratón de 2013. Después pasearemos por Commonwealth Avenue y el Jardín Público de Boston, con su lago central y la isla Duck, antes de adentrarnos en Beacon Hill y sus casas de ladrillo rojo. La ruta continúa por el Freedom Trail, la Casa del Estado de Massachusetts y la Old South Meeting House, y termina en North End y el Paul Revere Mall tras dos horas y media de historia, arquitectura y vida de barrio.",
     heroImageUrl:
       "https://d2xsxph8kpxj0f.cloudfront.net/310419663030344068/gymiWeVaJhvwAMKZVf3fG5/boston-hero_b6852107.jpg",
     galleryJson: JSON.stringify([
@@ -125,25 +126,26 @@ const seededTours: Array<InsertTour & { sessions: Array<Omit<InsertTourSession, 
       "Biblioteca Pública de Boston",
       "Copley Square",
       "Commonwealth Avenue",
-      "Jardín Público de Boston",
+      "Jardín Público de Boston y lago central",
       "Beacon Hill",
       "Freedom Trail",
-      "North End",
-      "Paul Revere Mall"
+      "Casa del Estado de Massachusetts",
+      "North End y Paul Revere Mall"
     ]),
     itineraryJson: JSON.stringify([
       "Biblioteca Pública de Boston",
       "Copley Square",
       "Commonwealth Avenue",
-      "Jardín Público de Boston",
+      "Jardín Público de Boston y Duck Island",
       "Beacon Hill",
+      "Freedom Trail",
       "Massachusetts State House",
       "Old South Meeting House",
       "North End",
       "Paul Revere Mall"
     ]),
     durationMinutes: 150,
-    basePriceCents: 6000,
+    basePriceCents: 5000,
     currency: "USD",
     language: "es",
     meetingPoint: "Biblioteca Pública de Boston",
@@ -197,16 +199,23 @@ export async function ensureSeedData() {
   const db = await getDb();
   if (!db) return;
 
-  const existingTours = await db.select().from(tours).limit(1);
-  if (existingTours.length > 0) return;
-
   for (const seed of seededTours) {
     const { sessions, ...tourValues } = seed;
-    const result = await db.insert(tours).values(tourValues);
-    const tourId = toResultInsertId(result);
+    const existing = await db.select().from(tours).where(eq(tours.slug, seed.slug)).limit(1);
 
-    for (const session of sessions) {
-      await db.insert(tourSessions).values({ ...session, tourId });
+    let tourId = existing[0]?.id;
+    if (tourId) {
+      await db.update(tours).set(tourValues).where(eq(tours.id, tourId));
+    } else {
+      const result = await db.insert(tours).values(tourValues);
+      tourId = toResultInsertId(result);
+    }
+
+    const existingSessions = await db.select().from(tourSessions).where(eq(tourSessions.tourId, tourId)).limit(1);
+    if (existingSessions.length === 0) {
+      for (const session of sessions) {
+        await db.insert(tourSessions).values({ ...session, tourId });
+      }
     }
   }
 }

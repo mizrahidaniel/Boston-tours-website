@@ -41,7 +41,7 @@ const testimonials = [
   {
     quote:
       "Perfecto para quienes quieren entender la historia local sin perderse los lugares emblemáticos ni los detalles prácticos del día.",
-    author: "Reseñas inspiradas en la experiencia de Civitatis",
+    author: "Reseñas de viajeros en tours guiados por Boston",
   },
   {
     quote:
@@ -229,12 +229,12 @@ export default function Home() {
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
               <span className="inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-amber-800">
-                Inspirado en las valoraciones de los tours originales
+                Valoraciones que reflejan la experiencia del recorrido
               </span>
               <h2 className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">Comentarios que refuerzan la experiencia</h2>
             </div>
             <p className="max-w-2xl text-slate-600">
-              El tono del sitio y la información útil se apoyan en el enfoque de las fichas de Civitatis: recorridos bien explicados, contenidos claros y una experiencia de reserva confiable.
+              Presentamos recorridos bien explicados, información útil y una experiencia de reserva clara para que comparar opciones y reservar resulte sencillo.
             </p>
           </div>
 

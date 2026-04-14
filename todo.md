@@ -29,3 +29,8 @@
 - [x] Corregir el diseño móvil del detalle del tour, incluyendo la superposición de texto sobre la imagen, la jerarquía visual del bloque principal y el espaciado de CTA/elementos de precio
 - [x] Revisar y mejorar la presentación responsive de las páginas públicas relacionadas para que mantengan legibilidad y composición cuidada en pantallas pequeñas
 - [x] Revalidar con capturas y pruebas automatizadas la experiencia móvil tras los ajustes visuales
+- [x] Revisar a fondo las fichas originales de los tours para extraer toda la información visible, incluidos contenidos dentro de desplegables y secciones ampliables
+- [x] Actualizar descripciones, itinerarios, detalles prácticos y precios para que coincidan con la información vigente de los tours originales en español
+- [x] Eliminar de la experiencia pública cualquier mención explícita al sitio fuente externo
+- [x] Diagnosticar y corregir el flujo de pago para que el botón de reserva abra un checkout funcional de Stripe en modo sandbox
+- [x] Revalidar con pruebas y comprobaciones manuales el contenido actualizado y el flujo de pago reparado

@@ -33,20 +33,19 @@ function formatDateTime(timestamp: number) {
   });
 }
 
+const SHARED_PRACTICAL_INFO = {
+  included: ["Guía en español"],
+  reservation: ["Confirmación inmediata", "Reserva hasta 3 horas antes si quedan plazas", "Bono electrónico para llevar en el móvil"],
+  accessibility: "Solo algunas zonas son accesibles. Es necesario un acompañante y conviene indicarlo durante la reserva.",
+  pets: "No se admiten mascotas.",
+  minimumParticipants: "La actividad requiere un mínimo de 3 participantes.",
+  operator: "Boston Urban Tours",
+};
+
 export default function TourPage({ slug }: { slug: string }) {
   const { user, isAuthenticated } = useAuth();
   const { data: tour, isLoading } = trpc.tours.bySlug.useQuery({ slug });
-  const createCheckout = trpc.bookings.createCheckout.useMutation({
-    onSuccess: data => {
-      if (!data.checkoutUrl) {
-        toast.error("No se recibió la URL de pago.");
-        return;
-      }
-      toast.success("Abriendo el pago seguro en una nueva pestaña.");
-      window.open(data.checkoutUrl, "_blank", "noopener,noreferrer");
-    },
-    onError: error => toast.error(error.message),
-  });
+  const createCheckout = trpc.bookings.createCheckout.useMutation();
 
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
   const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null);
@@ -148,7 +147,7 @@ export default function TourPage({ slug }: { slug: string }) {
                 </ul>
               </div>
               <div className="rounded-[2rem] border border-black/5 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)] sm:p-6 md:p-8">
-                <h2 className="text-2xl font-semibold text-slate-950">Itinerario de referencia</h2>
+                <h2 className="text-2xl font-semibold text-slate-950">Itinerario completo</h2>
                 <ol className="mt-4 space-y-3 text-slate-600">
                   {tour.itinerary.map((item: string, index: number) => (
                     <li key={`${item}-${index}`} className="flex gap-3 rounded-2xl bg-slate-50 px-4 py-3">
@@ -157,6 +156,63 @@ export default function TourPage({ slug }: { slug: string }) {
                     </li>
                   ))}
                 </ol>
+              </div>
+            </section>
+
+            <section className="grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
+              <div className="rounded-[2rem] border border-black/5 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)] sm:p-6 md:p-8">
+                <h2 className="text-2xl font-semibold text-slate-950">Información práctica</h2>
+                <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-2xl bg-slate-50 p-4">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Incluido</p>
+                    <ul className="mt-3 space-y-2 text-sm leading-6 text-slate-600">
+                      {SHARED_PRACTICAL_INFO.included.map(item => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="rounded-2xl bg-slate-50 p-4">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Reserva</p>
+                    <ul className="mt-3 space-y-2 text-sm leading-6 text-slate-600">
+                      {SHARED_PRACTICAL_INFO.reservation.map(item => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="rounded-2xl bg-slate-50 p-4">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Accesibilidad</p>
+                    <p className="mt-3 text-sm leading-6 text-slate-600">{SHARED_PRACTICAL_INFO.accessibility}</p>
+                  </div>
+                  <div className="rounded-2xl bg-slate-50 p-4">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Mascotas</p>
+                    <p className="mt-3 text-sm leading-6 text-slate-600">{SHARED_PRACTICAL_INFO.pets}</p>
+                  </div>
+                </div>
+              </div>
+              <div className="rounded-[2rem] border border-black/5 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)] sm:p-6 md:p-8">
+                <h2 className="text-2xl font-semibold text-slate-950">Condiciones de la visita</h2>
+                <div className="mt-6 space-y-3">
+                  <div className="rounded-2xl bg-slate-50 p-4">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Punto de encuentro</p>
+                    <p className="mt-2 text-sm leading-6 text-slate-600">{tour.meetingPoint}</p>
+                  </div>
+                  <div className="rounded-2xl bg-slate-50 p-4">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Punto final</p>
+                    <p className="mt-2 text-sm leading-6 text-slate-600">{tour.endingPoint}</p>
+                  </div>
+                  <div className="rounded-2xl bg-slate-50 p-4">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Participación mínima</p>
+                    <p className="mt-2 text-sm leading-6 text-slate-600">{SHARED_PRACTICAL_INFO.minimumParticipants}</p>
+                  </div>
+                  <div className="rounded-2xl bg-slate-50 p-4">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Operación local</p>
+                    <p className="mt-2 text-sm leading-6 text-slate-600">Operado por {SHARED_PRACTICAL_INFO.operator}.</p>
+                  </div>
+                  <div className="rounded-2xl bg-slate-950 p-4 text-white">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/70">Cancelación</p>
+                    <p className="mt-2 text-sm leading-6 text-white/80">Cancelación gratuita con reembolso completo hasta {tour.freeCancellationHours} horas antes del inicio. Después de ese plazo, no corresponde reembolso.</p>
+                  </div>
+                </div>
               </div>
             </section>
 
@@ -176,7 +232,7 @@ export default function TourPage({ slug }: { slug: string }) {
             </div>
             <h2 className="mt-2 text-2xl font-semibold text-slate-950">Selecciona una salida</h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">
-              Consulta disponibilidad real, elige el número de asistentes y completa el pago seguro con Stripe.
+              Consulta disponibilidad real, selecciona asistentes y prepara una reserva con confirmación inmediata y pago seguro.
             </p>
 
             <div className="mt-6 rounded-[1.5rem] border bg-slate-50 p-3">
@@ -269,7 +325,7 @@ export default function TourPage({ slug }: { slug: string }) {
                 <span className="text-2xl font-semibold">{formatPrice(totalPrice, tour.currency)}</span>
               </div>
               <p className="mt-3 text-sm leading-6 text-white/70">
-                Cancelación gratuita con reembolso completo hasta 24 horas antes del inicio. Después de ese plazo, solo se registra la solicitud sin reembolso.
+                La actividad requiere un mínimo de 3 participantes y ofrece cancelación gratuita con reembolso completo hasta 24 horas antes del inicio.
               </p>
               {!isAuthenticated ? (
                 <Button className="mt-5 w-full" onClick={() => { window.location.href = getLoginUrl(); }}>
@@ -279,18 +335,40 @@ export default function TourPage({ slug }: { slug: string }) {
                 <Button
                   className="mt-5 w-full"
                   disabled={!selectedSession || selectedSession.availableSpots <= 0 || createCheckout.isPending}
-                  onClick={() => {
+                  onClick={async () => {
                     if (!selectedSession) {
                       toast.error("Selecciona una fecha y horario antes de continuar.");
                       return;
                     }
-                    createCheckout.mutate({
-                      sessionId: selectedSession.id,
-                      attendeeCount,
-                      customerName: customerName || undefined,
-                      customerEmail: customerEmail || undefined,
-                      attendeeNotes: attendeeNotes || undefined,
-                    });
+
+                    const checkoutWindow = window.open("", "_blank");
+
+                    try {
+                      const data = await createCheckout.mutateAsync({
+                        sessionId: selectedSession.id,
+                        attendeeCount,
+                        customerName: customerName || undefined,
+                        customerEmail: customerEmail || undefined,
+                        attendeeNotes: attendeeNotes || undefined,
+                      });
+
+                      if (!data.checkoutUrl) {
+                        checkoutWindow?.close();
+                        toast.error("No se recibió la URL de pago.");
+                        return;
+                      }
+
+                      toast.success("Abriendo el pago seguro en una nueva pestaña.");
+                      if (checkoutWindow) {
+                        checkoutWindow.location.href = data.checkoutUrl;
+                        checkoutWindow.opener = null;
+                      } else {
+                        window.location.href = data.checkoutUrl;
+                      }
+                    } catch (error) {
+                      checkoutWindow?.close();
+                      toast.error(error instanceof Error ? error.message : "No se pudo iniciar el pago.");
+                    }
                   }}
                 >
                   {createCheckout.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Pagar y reservar"}
