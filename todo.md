@@ -113,3 +113,9 @@
 - [x] Auditar si el importe realmente pagado se refleja de forma consistente en `Mi cuenta`, emails transaccionales y demás superficies de pago/reembolso; no se detectaron discrepancias adicionales en esta revisión.
 - [x] Verificar la cobertura de consistencia del importe pagado real en UI, webhook y emails; en esta revisión se reforzó con una prueba explícita para emails de recordatorio.
 - [x] Añadir una prueba explícita que valide que los emails de recordatorio conservan el importe real pagado con centavos tras descuentos o cupones de Stripe.
+- [x] Revisar el supuesto fallo del reembolso en producción y confirmar que Stripe sí emitió el refund; el retraso restante dependía del banco/tarjeta y no requirió cambios de código.
+- [x] Confirmar que la ejecución real del refund en Stripe ya estaba funcionando en producción y cerrar la incidencia tras la aclaración del usuario.
+- [x] Crear una página "About Us" / "Sobre nosotros" para Boston Urban Tours con la información actualmente disponible de Maria Olga y enlazarla desde la navegación principal.
+- [x] Usar provisionalmente `moisaza@gmail.com` como email de contacto de Maria Olga en la nueva página y en las superficies relacionadas que correspondan.
+- [x] Añadir o actualizar pruebas para validar la nueva ruta, la navegación y la presencia del contenido actualmente visible de Maria Olga.
+- [ ] Ampliar la página "Sobre nosotros" con una biografía o descripción aprobada por el usuario para Maria Olga cuando ese contenido esté disponible.

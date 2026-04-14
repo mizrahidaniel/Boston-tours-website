@@ -62,6 +62,7 @@ export default function Home() {
           { href: "#tours", label: "Tours" },
           { href: "#como-funciona", label: "Cómo funciona" },
           { href: "#opiniones", label: "Opiniones" },
+          { href: "/sobre-nosotros", label: "Sobre nosotros" },
           { href: "/cuenta", label: "Mi cuenta" },
         ]}
         adminHref={user?.role === "admin" ? "/admin" : null}
@@ -81,12 +82,15 @@ export default function Home() {
               <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-600 md:text-xl">
                 Reserva en línea el tour guiado del MIT o la visita esencial por Boston. Consulta fechas disponibles, paga de forma segura y gestiona tus reservas desde tu cuenta.
               </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <Button asChild size="lg" className="rounded-full px-7">
                   <a href="#tours">Explorar tours</a>
                 </Button>
                 <Button asChild variant="outline" size="lg" className="rounded-full px-7 bg-white/70">
                   <a href="/cuenta">Gestionar mi reserva</a>
+                </Button>
+                <Button asChild variant="ghost" size="lg" className="rounded-full px-7 text-slate-700 hover:bg-white/60 hover:text-slate-950">
+                  <a href="/sobre-nosotros">Conocer a Maria Olga</a>
                 </Button>
               </div>
               <div className="mt-10 grid gap-4 sm:grid-cols-3">
