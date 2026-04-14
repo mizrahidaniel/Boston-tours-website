@@ -604,6 +604,25 @@ export async function logNotification(input: InsertNotificationLog) {
   await db.insert(notificationLogs).values(input);
 }
 
+export async function hasSentCustomerNotification(bookingId: number, eventType: string) {
+  const db = await getDb();
+  if (!db) return false;
+  const result = await db
+    .select({ id: notificationLogs.id })
+    .from(notificationLogs)
+    .where(
+      and(
+        eq(notificationLogs.bookingId, bookingId),
+        eq(notificationLogs.channel, "email_customer"),
+        eq(notificationLogs.eventType, eventType),
+        eq(notificationLogs.status, "sent"),
+      ),
+    )
+    .limit(1);
+
+  return result.length > 0;
+}
+
 export async function countActiveBookingsForSession(sessionId: number) {
   const db = await getDb();
   if (!db) return 0;

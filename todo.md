@@ -94,3 +94,7 @@
 - [x] Verificar que todos los correos transaccionales al cliente enviados por la aplicación utilicen plantillas HTML.
 - [x] Unificar todos los correos transaccionales al cliente para que incluyan el logo de Boston Urban Tours de forma consistente.
 - [x] Añadir o actualizar pruebas que validen el uso del branding HTML en los flujos de correo transaccional al cliente relevantes.
+- [x] Add a branded email footer with the Boston Urban Tours contact details: Maria Olga Isaza, (617) 901-3793.
+- [x] Enrich customer transactional emails with fuller booking summaries, including the meeting point.
+- [x] Implement a 24-hour pre-tour reminder email using the same HTML logo template.
+- [x] Add or update regression tests covering the new footer, booking-summary content, and reminder email flow.

@@ -10,52 +10,7 @@ import {
 import { sendCustomerEmail, notifyOwnerAboutBooking } from "./notifications";
 import { getStripeClient, requireStripeWebhookSecret } from "./stripe";
 import { formatBookingPartyLabel, normalizeBookingParty } from "../shared/booking";
-import { renderBrandedEmail } from "./emailBranding";
-
-function buildBookingEmailHtml(params: {
-  customerName: string;
-  tourName: string;
-  startsAtUtcMs: number;
-  attendeeCount: number;
-  adults: number;
-  kids: number;
-  babies: number;
-  totalPriceCents: number;
-  statusLabel: string;
-}) {
-  const party = normalizeBookingParty(
-    {
-      adults: params.adults,
-      kids: params.kids,
-      babies: params.babies,
-    },
-    params.attendeeCount,
-  );
-
-  return renderBrandedEmail({
-    title: params.statusLabel,
-    greetingName: params.customerName,
-    introHtml: `<p>Tu reserva para <strong>${params.tourName}</strong> ha sido actualizada correctamente.</p>`,
-    details: [
-      {
-        label: "Fecha",
-        value: new Date(params.startsAtUtcMs).toLocaleString("es-ES", {
-          dateStyle: "full",
-          timeStyle: "short",
-          timeZone: "America/New_York",
-        }),
-      },
-      {
-        label: "Asistentes",
-        value: formatBookingPartyLabel(party),
-      },
-      {
-        label: "Total",
-        value: `US$ ${(params.totalPriceCents / 100).toFixed(2)}`,
-      },
-    ],
-  });
-}
+import { buildBookingConfirmationEmailHtml } from "./customerEmails";
 
 export async function handleStripeWebhook(req: Request, res: Response) {
   const stripe = getStripeClient();
@@ -105,8 +60,9 @@ export async function handleStripeWebhook(req: Request, res: Response) {
           recipient: booking.customerEmail,
           subject: `Reserva confirmada: ${tour.name}`,
           eventType: "booking_confirmed",
-          html: buildBookingEmailHtml({
+          html: buildBookingConfirmationEmailHtml({
             customerName: booking.customerName || user.name || "viajero",
+            publicReference: booking.publicReference,
             tourName: tour.name,
             startsAtUtcMs: session.startsAtUtcMs,
             attendeeCount: booking.attendeeCount,
@@ -114,7 +70,9 @@ export async function handleStripeWebhook(req: Request, res: Response) {
             kids: booking.kids,
             babies: booking.babies,
             totalPriceCents: booking.totalPriceCents,
-            statusLabel: "Reserva confirmada",
+            meetingPoint: session.meetingPointOverride || tour.meetingPoint,
+            customerPhone: booking.customerPhone,
+            attendeeNotes: booking.attendeeNotes,
           }),
         });
       }

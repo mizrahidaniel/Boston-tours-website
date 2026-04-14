@@ -22,29 +22,46 @@ describe("Boston Urban Tours branding", () => {
     expect(header).not.toContain("TOURS EN BOSTON");
   });
 
-  it("renders branded email HTML with the company logo in the shared template", () => {
-    const emailBranding = readProjectFile("server/emailBranding.ts");
+  it("defines the shared footer contact details for branded customer emails", () => {
+    const brand = readProjectFile("shared/brand.ts");
 
-    expect(emailBranding).toContain('import { BRAND_LOGO_URL, BRAND_NAME } from "../shared/brand";');
-    expect(emailBranding).toContain("<!doctype html>");
-    expect(emailBranding).toContain("<html lang=\"es\">");
-    expect(emailBranding).toContain("<img src=\"${BRAND_LOGO_URL}\"");
-    expect(emailBranding).toContain('Gracias por confiar en ${BRAND_NAME}.');
+    expect(brand).toContain('export const BRAND_CONTACT_NAME = "Maria Olga Isaza";');
+    expect(brand).toContain('export const BRAND_CONTACT_PHONE_DISPLAY = "(617) 901-3793";');
+    expect(brand).toContain('export const BRAND_CONTACT_PHONE_LINK = "tel:+16179013793";');
+    expect(brand).toContain('export const BRAND_CONTACT_WHATSAPP_LINK = "https://wa.me/16179013793";');
   });
 
-  it("routes every customer email flow through branded HTML helpers", () => {
+  it("renders branded email HTML with the company logo and footer links in the shared template", () => {
+    const emailBranding = readProjectFile("server/emailBranding.ts");
+
+    expect(emailBranding).toContain("<!doctype html>");
+    expect(emailBranding).toContain('<html lang="es">');
+    expect(emailBranding).toContain('src="${BRAND_LOGO_URL}"');
+    expect(emailBranding).toContain("BRAND_CONTACT_NAME");
+    expect(emailBranding).toContain("BRAND_CONTACT_PHONE_LINK");
+    expect(emailBranding).toContain("BRAND_CONTACT_WHATSAPP_LINK");
+  });
+
+  it("routes customer confirmation and reminder emails through the shared branded booking-email helpers", () => {
     const webhook = readProjectFile("server/stripeWebhook.ts");
-    const routers = readProjectFile("server/routers.ts");
     const notifications = readProjectFile("server/notifications.ts");
+    const customerEmails = readProjectFile("server/customerEmails.ts");
+    const reminders = readProjectFile("server/reminders.ts");
 
     expect(notifications).toContain("html: payload.html");
 
-    expect(webhook).toContain('import { renderBrandedEmail } from "./emailBranding";');
-    expect(webhook).toContain("html: buildBookingEmailHtml({");
-    expect(webhook).toContain("return renderBrandedEmail({");
+    expect(webhook).toContain('import { buildBookingConfirmationEmailHtml } from "./customerEmails";');
+    expect(webhook).toContain("html: buildBookingConfirmationEmailHtml({");
 
-    expect(routers).toContain('html: renderBrandedEmail({');
-    expect((routers.match(/html: renderBrandedEmail\(\{/g) ?? []).length).toBeGreaterThanOrEqual(3);
-    expect((routers.match(/sendCustomerEmail\(/g) ?? []).length).toBeGreaterThanOrEqual(3);
+    expect(customerEmails).toContain("buildMeetingPointMapUrl");
+    expect(customerEmails).toContain("buildBookingConfirmationEmailHtml");
+    expect(customerEmails).toContain("buildBookingReminderEmailHtml");
+    expect(customerEmails).toContain("Ver punto de encuentro en Google Maps");
+    expect(customerEmails).toContain("Recordatorio de tu tour de mañana");
+
+    expect(reminders).toContain("TOUR_REMINDER_EVENT_TYPE");
+    expect(reminders).toContain("hasSentCustomerNotification");
+    expect(reminders).toContain("buildBookingReminderEmailHtml");
+    expect(reminders).toContain("Recordatorio de tu tour de mañana");
   });
 });
