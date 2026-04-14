@@ -1,5 +1,6 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import PublicSiteHeader from "@/components/PublicSiteHeader";
+import ReviewStars from "@/components/ReviewStars";
 import { Button } from "@/components/ui/button";
 import { canSaveContactProfile, getCheckoutState } from "@/lib/accountUi";
 import { trpc } from "@/lib/trpc";
@@ -39,6 +40,8 @@ export default function AccountPage() {
     enabled: !!user,
   });
   const [cancellingId, setCancellingId] = useState<number | null>(null);
+  const [activeReviewBookingId, setActiveReviewBookingId] = useState<number | null>(null);
+  const [reviewDrafts, setReviewDrafts] = useState<Record<number, { rating: number; comment: string }>>({});
   const [profileName, setProfileName] = useState("");
   const [profileEmail, setProfileEmail] = useState("");
   const requestCancellation = trpc.bookings.requestCancellation.useMutation({
@@ -60,6 +63,35 @@ export default function AccountPage() {
     },
     onError: error => toast.error(error.message),
   });
+  const createReview = trpc.reviews.create.useMutation({
+    onSuccess: async (_data, variables) => {
+      await Promise.all([
+        bookingsQuery.refetch(),
+        utils.tours.list.invalidate(),
+        utils.tours.bySlug.invalidate(),
+        utils.reviews.featured.invalidate(),
+      ]);
+      setReviewDrafts(current => {
+        const next = { ...current };
+        delete next[variables.bookingId];
+        return next;
+      });
+      setActiveReviewBookingId(null);
+      toast.success("Tu reseña verificada ya está publicada.");
+    },
+    onError: error => toast.error(error.message),
+  });
+
+  const updateReviewDraft = (bookingId: number, patch: Partial<{ rating: number; comment: string }>) => {
+    setReviewDrafts(current => ({
+      ...current,
+      [bookingId]: {
+        rating: current[bookingId]?.rating ?? 5,
+        comment: current[bookingId]?.comment ?? "",
+        ...patch,
+      },
+    }));
+  };
 
   useEffect(() => {
     if (user) {
@@ -97,7 +129,7 @@ export default function AccountPage() {
             </span>
             <h1 className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">Hola, {profileName || user?.name || "viajero"}</h1>
             <p className="mt-3 max-w-2xl text-lg leading-8 text-slate-600">
-              Desde aquí puedes revisar tus reservas, comprobar el estado de tus pagos y solicitar cancelaciones conforme a la política vigente.
+              Desde aquí puedes revisar tus reservas, comprobar el estado de tus pagos, solicitar cancelaciones conforme a la política vigente y dejar reseñas verificadas cuando ya hayas completado tu tour.
             </p>
           </div>
           <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-1">
@@ -206,6 +238,97 @@ export default function AccountPage() {
                           <div className="flex items-center gap-2 font-medium text-slate-900"><CreditCard className="h-4 w-4" /> Total</div>
                           <p className="mt-2">{formatPrice(item.booking.totalPriceCents, item.booking.currency)}</p>
                         </div>
+                      </div>
+
+                      <div className="rounded-[1.5rem] bg-slate-50 p-5">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                          <div>
+                            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Reseña verificada</p>
+                            <h3 className="mt-2 text-lg font-semibold text-slate-950">
+                              {item.review ? "Tu reseña ya está publicada" : item.reviewEligibility.canLeaveReview ? "Ya puedes valorar esta experiencia" : "Aún no puedes dejar una reseña"}
+                            </h3>
+                            <p className="mt-2 text-sm leading-7 text-slate-600">{item.review ? "Tu opinión ya forma parte de la valoración pública del tour." : item.reviewEligibilityMessage}</p>
+                          </div>
+
+                          {!item.review && item.reviewEligibility.canLeaveReview ? (
+                            <Button
+                              type="button"
+                              variant={activeReviewBookingId === item.booking.id ? "secondary" : "outline"}
+                              className="rounded-full"
+                              onClick={() => {
+                                setActiveReviewBookingId(current => current === item.booking.id ? null : item.booking.id);
+                                updateReviewDraft(item.booking.id, {});
+                              }}
+                            >
+                              {activeReviewBookingId === item.booking.id ? "Cerrar formulario" : "Escribir reseña"}
+                            </Button>
+                          ) : null}
+                        </div>
+
+                        {item.review ? (
+                          <div className="mt-4 rounded-[1.25rem] border border-white/80 bg-white p-4">
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                              <ReviewStars rating={item.review.rating} size="sm" />
+                              <span className="text-sm text-slate-400">
+                                {new Date(item.review.createdAt).toLocaleDateString("es-ES", { dateStyle: "medium" })}
+                              </span>
+                            </div>
+                            <p className="mt-4 text-sm leading-7 text-slate-700">“{item.review.comment}”</p>
+                          </div>
+                        ) : null}
+
+                        {!item.review && item.reviewEligibility.canLeaveReview && activeReviewBookingId === item.booking.id ? (
+                          <div className="mt-4 rounded-[1.25rem] border border-white/80 bg-white p-4">
+                            <label className="text-sm font-medium text-slate-700">Puntuación</label>
+                            <div className="mt-3 flex flex-wrap gap-2">
+                              {[1, 2, 3, 4, 5].map(value => (
+                                <button
+                                  key={value}
+                                  type="button"
+                                  onClick={() => updateReviewDraft(item.booking.id, { rating: value })}
+                                  className={`rounded-full border px-3 py-2 transition ${((reviewDrafts[item.booking.id]?.rating ?? 5) === value)
+                                    ? "border-slate-950 bg-slate-950 text-white"
+                                    : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+                                  }`}
+                                >
+                                  <span className="flex items-center gap-2">
+                                    <ReviewStars rating={value} size="sm" muted={((reviewDrafts[item.booking.id]?.rating ?? 5) !== value)} />
+                                    <span>{value}</span>
+                                  </span>
+                                </button>
+                              ))}
+                            </div>
+
+                            <label className="mt-5 block text-sm font-medium text-slate-700">Comentario</label>
+                            <textarea
+                              value={reviewDrafts[item.booking.id]?.comment ?? ""}
+                              onChange={event => updateReviewDraft(item.booking.id, { comment: event.target.value })}
+                              className="mt-2 min-h-32 w-full rounded-2xl border bg-white px-4 py-3 text-sm text-slate-700"
+                              maxLength={1200}
+                              placeholder="Cuéntanos cómo fue la experiencia, qué te gustó del recorrido y si recomendarías el tour a otros viajeros."
+                            />
+                            <div className="mt-2 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+                              <span>Mínimo 20 caracteres para publicar.</span>
+                              <span>{(reviewDrafts[item.booking.id]?.comment ?? "").trim().length}/1200</span>
+                            </div>
+                            <div className="mt-4 flex flex-wrap gap-3">
+                              <Button
+                                type="button"
+                                disabled={createReview.isPending || ((reviewDrafts[item.booking.id]?.comment ?? "").trim().length < 20)}
+                                onClick={() => createReview.mutate({
+                                  bookingId: item.booking.id,
+                                  rating: reviewDrafts[item.booking.id]?.rating ?? 5,
+                                  comment: (reviewDrafts[item.booking.id]?.comment ?? "").trim(),
+                                })}
+                              >
+                                {createReview.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Publicar reseña"}
+                              </Button>
+                              <Button type="button" variant="ghost" onClick={() => setActiveReviewBookingId(null)}>
+                                Cancelar
+                              </Button>
+                            </div>
+                          </div>
+                        ) : null}
                       </div>
                     </div>
 

@@ -1,5 +1,6 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import PublicSiteHeader from "@/components/PublicSiteHeader";
+import ReviewStars from "@/components/ReviewStars";
 import { applyHomeSeo } from "@/lib/homeSeo";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
@@ -34,29 +35,13 @@ function formatDuration(minutes: number) {
   return `${hours} h ${remaining} min`;
 }
 
-const testimonials = [
-  {
-    quote:
-      "Una forma muy amena de descubrir Boston en español. La organización y el ritmo del recorrido hacen que todo resulte cómodo e interesante.",
-    author: "Viajeros hispanohablantes",
-  },
-  {
-    quote:
-      "Perfecto para quienes quieren entender la historia local sin perderse los lugares emblemáticos ni los detalles prácticos del día.",
-    author: "Reseñas de viajeros en tours guiados por Boston",
-  },
-  {
-    quote:
-      "La visita al MIT tiene un equilibrio excelente entre contexto universitario, innovación y curiosidades del campus.",
-    author: "Amantes de la ciencia y la arquitectura",
-  },
-];
-
 export default function Home() {
   const { user } = useAuth();
   const toursQuery = trpc.tours.list.useQuery();
+  const reviewsQuery = trpc.reviews.featured.useQuery();
   const tours = toursQuery.data ?? [];
   const featuredTours = tours.slice(0, 2);
+  const featuredReviews = reviewsQuery.data ?? [];
 
   useEffect(() => {
     applyHomeSeo();
@@ -130,7 +115,7 @@ export default function Home() {
                   <div className="space-y-4 p-6">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-amber-800">
-                        {tour.ratingText} · {tour.reviewCount} opiniones
+                        {tour.reviewCount > 0 ? `${tour.ratingText} · ${tour.reviewCount} reseñas verificadas` : "Aún sin reseñas verificadas"}
                       </span>
                     </div>
                     <div>
@@ -180,7 +165,7 @@ export default function Home() {
                         {tour.slug === "visita-guiada-mit" ? "Campus e innovación" : "Historia y ciudad"}
                       </span>
                       <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-amber-800">
-                        <Star className="h-3.5 w-3.5 fill-current" /> {tour.ratingText}
+                        <Star className="h-3.5 w-3.5 fill-current" /> {tour.reviewCount > 0 ? `${tour.ratingText} · ${tour.reviewCount}` : "Sin reseñas"}
                       </span>
                     </div>
                     <h3 className="mt-4 text-[1.9rem] font-semibold leading-tight text-slate-950 sm:text-3xl">{tour.name}</h3>
@@ -235,28 +220,43 @@ export default function Home() {
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
               <span className="inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-amber-800">
-                Valoraciones que reflejan la experiencia del recorrido
+                Opiniones verificadas
               </span>
-              <h2 className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">Comentarios que refuerzan la experiencia</h2>
+              <h2 className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">Comentarios reales de viajeros que ya hicieron el tour</h2>
             </div>
             <p className="max-w-2xl text-slate-600">
-              Presentamos recorridos bien explicados, información útil y una experiencia de reserva clara para que comparar opciones y reservar resulte sencillo.
+              Estas reseñas solo pueden publicarlas usuarios con una reserva pagada cuya salida ya haya terminado, de modo que la experiencia pública refleje opiniones verificadas.
             </p>
           </div>
 
-          <div className="mt-8 grid gap-6 lg:grid-cols-3">
-            {testimonials.map(item => (
-              <blockquote key={item.quote} className="rounded-[2rem] border border-black/5 bg-white p-6 shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
-                <div className="flex items-center gap-1 text-amber-500">
-                  {Array.from({ length: 5 }).map((_, index) => (
-                    <Star key={index} className="h-4 w-4 fill-current" />
-                  ))}
-                </div>
-                <p className="mt-5 text-lg leading-8 text-slate-700">“{item.quote}”</p>
-                <footer className="mt-6 text-sm font-medium text-slate-500">{item.author}</footer>
-              </blockquote>
-            ))}
-          </div>
+          {reviewsQuery.isLoading ? (
+            <div className="mt-8 flex min-h-32 items-center justify-center rounded-[2rem] border border-black/5 bg-white shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
+              <Loader2 className="h-5 w-5 animate-spin text-slate-500" />
+            </div>
+          ) : featuredReviews.length === 0 ? (
+            <div className="mt-8 rounded-[2rem] border border-dashed border-black/10 bg-white p-8 text-center shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
+              <h3 className="text-2xl font-semibold text-slate-950">Todavía no hay reseñas verificadas publicadas</h3>
+              <p className="mt-3 text-slate-600">
+                Cuando los primeros viajeros completen su salida podrán valorar el tour desde su cuenta y sus comentarios aparecerán aquí automáticamente.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-8 grid gap-6 lg:grid-cols-3">
+              {featuredReviews.map(review => (
+                <blockquote key={review.id} className="rounded-[2rem] border border-black/5 bg-white p-6 shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
+                  <ReviewStars rating={review.rating} size="sm" />
+                  <p className="mt-5 text-lg leading-8 text-slate-700">“{review.comment}”</p>
+                  <footer className="mt-6 space-y-1 text-sm text-slate-500">
+                    <div className="font-medium text-slate-700">{review.authorName}</div>
+                    <a href={`/tour/${review.tourSlug}`} className="inline-flex items-center gap-1 font-medium text-sky-700 hover:text-sky-800">
+                      {review.tourName}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </a>
+                  </footer>
+                </blockquote>
+              ))}
+            </div>
+          )}
         </section>
 
         <section className="container pb-16 pt-8 md:pb-24">

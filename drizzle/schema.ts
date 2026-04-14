@@ -1,4 +1,4 @@
-import { bigint, int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import { bigint, int, mysqlEnum, mysqlTable, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -80,6 +80,24 @@ export const bookings = mysqlTable("bookings", {
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
+export const reviews = mysqlTable(
+  "reviews",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    userId: int("userId").notNull().references(() => users.id),
+    tourId: int("tourId").notNull().references(() => tours.id),
+    bookingId: int("bookingId").notNull().references(() => bookings.id),
+    rating: int("rating").notNull(),
+    comment: text("comment").notNull(),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  },
+  table => ({
+    uniqueUserTour: uniqueIndex("reviews_user_tour_unique").on(table.userId, table.tourId),
+    uniqueBooking: uniqueIndex("reviews_booking_unique").on(table.bookingId),
+  }),
+);
+
 export const bookingCancellations = mysqlTable("bookingCancellations", {
   id: int("id").autoincrement().primaryKey(),
   bookingId: int("bookingId").notNull().references(() => bookings.id),
@@ -121,6 +139,9 @@ export type InsertTourSession = typeof tourSessions.$inferInsert;
 
 export type Booking = typeof bookings.$inferSelect;
 export type InsertBooking = typeof bookings.$inferInsert;
+
+export type Review = typeof reviews.$inferSelect;
+export type InsertReview = typeof reviews.$inferInsert;
 
 export type BookingCancellation = typeof bookingCancellations.$inferSelect;
 export type InsertBookingCancellation = typeof bookingCancellations.$inferInsert;

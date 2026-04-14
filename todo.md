@@ -61,3 +61,9 @@
 - [x] Añadir metadatos SEO específicos por ruta para la portada y las páginas de detalle de cada tour
 - [x] Completar la optimización SEO esencial restante, incluyendo señales meta y sociales necesarias para compartir y rastrear mejor el sitio
 - [x] Añadir pruebas automatizadas para la lógica SEO por ruta y validar el resultado antes del siguiente checkpoint
+- [x] Sustituir las reseñas simuladas por un sistema real de opiniones vinculado a reservas completadas
+- [x] Permitir dejar una reseña solo a usuarios que hayan pagado una reserva y cuya salida del tour ya haya ocurrido
+- [x] Mostrar y gestionar en la experiencia pública las reseñas verificadas por asistencia real al tour
+- [x] Añadir pruebas automatizadas para elegibilidad, envío y visualización de reseñas verificadas
+- [x] Añadir pruebas automatizadas del router `reviews.create` que validen elegibilidad, rechazo de reservas no pagadas/no finalizadas y creación exitosa de reseñas.
+- [x] Añadir pruebas automatizadas de interfaz o render para la visualización de reseñas verificadas en Home, TourPage y AccountPage.

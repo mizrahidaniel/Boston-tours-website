@@ -1,5 +1,6 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import PublicSiteHeader from "@/components/PublicSiteHeader";
+import ReviewStars from "@/components/ReviewStars";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
@@ -178,6 +179,8 @@ export default function TourPage({ slug }: { slug: string }) {
   }
 
   const availableDateKeys = new Set(tour.sessions.map(session => toDateKey(session.startsAtUtcMs)));
+  const publishedReviews = tour.reviews ?? [];
+  const hasVerifiedReviews = (tour.reviewCount ?? 0) > 0 && publishedReviews.length > 0;
   const disabledDays = (date: Date) => !availableDateKeys.has(toDateKey(date.getTime()));
   const unitPrice = selectedSession?.priceOverrideCents ?? tour.basePriceCents;
   const totalPrice = unitPrice * attendeeCount;
@@ -207,7 +210,7 @@ export default function TourPage({ slug }: { slug: string }) {
             <div className="grid gap-4 rounded-[2rem] border border-black/5 bg-white/90 p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)] sm:p-6 md:p-8">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-amber-800">
-                  {tour.ratingText} · {tour.reviewCount} opiniones
+                  {tour.reviewCount > 0 ? `${tour.ratingText} · ${tour.reviewCount} reseñas verificadas` : "Aún sin reseñas verificadas"}
                 </span>
                 <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-sky-800">
                   Guía en español
@@ -317,6 +320,61 @@ export default function TourPage({ slug }: { slug: string }) {
                   <img key={image} src={image} alt={tour.name} className="h-52 w-full rounded-[1.5rem] object-cover sm:h-56" />
                 ))}
               </div>
+            </section>
+
+            <section className="rounded-[2rem] border border-black/5 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)] sm:p-6 md:p-8">
+              <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+                <div>
+                  <p className="text-sm font-semibold uppercase tracking-[0.18em] text-amber-700">Opiniones verificadas</p>
+                  <h2 className="mt-3 text-2xl font-semibold text-slate-950">Reseñas de viajeros que ya realizaron este tour</h2>
+                </div>
+                <p className="max-w-2xl text-sm leading-7 text-slate-600">
+                  Solo pueden publicar una reseña los usuarios con una reserva pagada y cuya salida ya haya finalizado.
+                </p>
+              </div>
+
+              {hasVerifiedReviews ? (
+                <div className="mt-6 grid gap-6 lg:grid-cols-[0.34fr_0.66fr]">
+                  <div className="rounded-[1.75rem] bg-slate-950 p-6 text-white">
+                    <p className="text-sm uppercase tracking-[0.18em] text-white/70">Valoración media</p>
+                    <p className="mt-3 text-4xl font-semibold">{tour.averageRating?.toFixed(1).replace(".", ",")}</p>
+                    <div className="mt-3">
+                      <ReviewStars rating={Math.round(tour.averageRating ?? 0)} />
+                    </div>
+                    <p className="mt-4 text-sm leading-6 text-white/70">Basada en {tour.reviewCount} reseñas verificadas.</p>
+                  </div>
+
+                  <div className="grid gap-4">
+                    {publishedReviews.map((review: any) => (
+                      <blockquote key={review.id} className="rounded-[1.75rem] bg-slate-50 p-5">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <ReviewStars rating={review.rating} size="sm" />
+                          <span className="text-sm text-slate-400">
+                            {new Date(review.createdAt).toLocaleDateString("es-ES", { dateStyle: "medium" })}
+                          </span>
+                        </div>
+                        <p className="mt-4 text-base leading-7 text-slate-700">“{review.comment}”</p>
+                        <footer className="mt-4 text-sm font-medium text-slate-500">{review.authorName}</footer>
+                      </blockquote>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-6 rounded-[1.75rem] border border-dashed border-black/10 bg-slate-50 p-6 text-center">
+                  <h3 className="text-xl font-semibold text-slate-950">Este tour aún no tiene reseñas verificadas</h3>
+                  <p className="mt-3 text-sm leading-7 text-slate-600">
+                    {isAuthenticated
+                      ? "Cuando completes tu salida podrás dejar tu opinión desde tu cuenta y aparecerá aquí automáticamente."
+                      : "Cuando los primeros viajeros completen la experiencia, sus reseñas verificadas aparecerán aquí. Si ya tienes una reserva, podrás valorar el tour desde tu cuenta al terminar la salida."}
+                  </p>
+                  <a
+                    href="/cuenta"
+                    className="mt-5 inline-flex rounded-full border border-slate-200 bg-white px-5 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 hover:bg-slate-100"
+                  >
+                    Ir a mi cuenta
+                  </a>
+                </div>
+              )}
             </section>
           </div>
 

@@ -15,6 +15,13 @@
       "when": 1776123314907,
       "tag": "0001_wide_robin_chapel",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1776137187646,
+      "tag": "0002_skinny_black_cat",
+      "breakpoints": true
     }
   ]
 }

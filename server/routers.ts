@@ -8,11 +8,14 @@ import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_
 import {
   createCancellationRecord,
   createPendingBooking,
+  createReview,
   createSession,
   ensureSeedData,
   getBookingById,
   getCancellationById,
   getPublishedTourBySlug,
+  getReviewByUserAndTour,
+  getReviewSummaryForTour,
   getSessionById,
   getTourById,
   getUserById,
@@ -21,6 +24,8 @@ import {
   listBookingsForUser,
   listCancellationRequests,
   listPublishedTours,
+  listRecentReviews,
+  listReviewsByTourId,
   listUpcomingSessionsByTourId,
   releaseSessionCapacity,
   reserveSessionCapacity,
@@ -34,6 +39,7 @@ import { buildCheckoutLineItem, getSessionUnitAmount } from "./products";
 import { sendCustomerEmail, notifyOwnerAboutBooking } from "./notifications";
 import { getStripeClient } from "./stripe";
 import { isBookingOpen, isEligibleForFreeCancellation } from "./policies";
+import { formatRatingText, getReviewEligibility, getReviewEligibilityMessage } from "./reviews";
 
 const sessionInputSchema = z.object({
   tourId: z.number().int().positive(),
@@ -65,14 +71,65 @@ function bookingDateLabel(startsAtUtcMs: number) {
   });
 }
 
+async function buildTourReviewSummary(tourId: number) {
+  const summary = await getReviewSummaryForTour(tourId);
+  return {
+    averageRating: summary.averageRating,
+    ratingText: formatRatingText(summary.averageRating),
+    reviewCount: summary.reviewCount,
+  };
+}
+
+async function buildPublicReview(review: Awaited<ReturnType<typeof listReviewsByTourId>>[number]) {
+  const [user, booking] = await Promise.all([
+    getUserById(review.userId),
+    getBookingById(review.bookingId),
+  ]);
+
+  return {
+    id: review.id,
+    bookingId: review.bookingId,
+    tourId: review.tourId,
+    rating: review.rating,
+    comment: review.comment,
+    createdAt: review.createdAt,
+    authorName: booking?.customerName || user?.name || "Viajero verificado",
+  };
+}
+
 async function enrichBookings(bookings: Awaited<ReturnType<typeof listBookingsForUser>>) {
   const enriched = [];
   for (const booking of bookings) {
-    const [tour, session] = await Promise.all([
+    const [tour, session, review] = await Promise.all([
       getTourById(booking.tourId),
       getSessionById(booking.sessionId),
+      getReviewByUserAndTour(booking.userId, booking.tourId),
     ]);
-    enriched.push({ booking, tour, session });
+
+    const reviewEligibility = getReviewEligibility({
+      bookingStatus: booking.status,
+      paidAt: booking.paidAt,
+      sessionEndsAtUtcMs: session?.endsAtUtcMs ?? null,
+      hasExistingReview: Boolean(review),
+    });
+
+    enriched.push({
+      booking,
+      tour,
+      session,
+      review: review
+        ? {
+            id: review.id,
+            bookingId: review.bookingId,
+            tourId: review.tourId,
+            rating: review.rating,
+            comment: review.comment,
+            createdAt: review.createdAt,
+          }
+        : null,
+      reviewEligibility,
+      reviewEligibilityMessage: getReviewEligibilityMessage(reviewEligibility.reason),
+    });
   }
   return enriched;
 }
@@ -108,21 +165,27 @@ export const appRouter = router({
     list: publicProcedure.query(async () => {
       await ensureSeedData();
       const records = await listPublishedTours();
-      const result = [];
-      for (const tour of records) {
-        const sessions = await listUpcomingSessionsByTourId(tour.id);
-        result.push({
-          ...tour,
-          gallery: parseJsonArray(tour.galleryJson),
-          highlights: parseJsonArray(tour.highlightsJson),
-          itinerary: parseJsonArray(tour.itineraryJson),
-          nextSessions: sessions.slice(0, 3).map(session => ({
-            ...session,
-            availableSpots: Math.max(0, session.maxAttendees - session.bookedAttendees),
-          })),
-        });
-      }
-      return result;
+        const result = [];
+        for (const tour of records) {
+          const [sessions, reviewSummary] = await Promise.all([
+            listUpcomingSessionsByTourId(tour.id),
+            buildTourReviewSummary(tour.id),
+          ]);
+
+          result.push({
+            ...tour,
+            ...reviewSummary,
+            gallery: parseJsonArray(tour.galleryJson),
+            highlights: parseJsonArray(tour.highlightsJson),
+            itinerary: parseJsonArray(tour.itineraryJson),
+            nextSessions: sessions.slice(0, 3).map(session => ({
+              ...session,
+              availableSpots: Math.max(0, session.maxAttendees - session.bookedAttendees),
+            })),
+          });
+        }
+        return result;
+
     }),
     bySlug: publicProcedure
       .input(z.object({ slug: z.string().trim().min(1) }))
@@ -133,9 +196,15 @@ export const appRouter = router({
           throw new TRPCError({ code: "NOT_FOUND", message: "Tour no encontrado." });
         }
 
-        const sessions = await listUpcomingSessionsByTourId(tour.id);
+        const [sessions, reviewSummary, reviewRecords] = await Promise.all([
+          listUpcomingSessionsByTourId(tour.id),
+          buildTourReviewSummary(tour.id),
+          listReviewsByTourId(tour.id),
+        ]);
+
         return {
           ...tour,
+          ...reviewSummary,
           gallery: parseJsonArray(tour.galleryJson),
           highlights: parseJsonArray(tour.highlightsJson),
           itinerary: parseJsonArray(tour.itineraryJson),
@@ -143,6 +212,7 @@ export const appRouter = router({
             ...session,
             availableSpots: Math.max(0, session.maxAttendees - session.bookedAttendees),
           })),
+          reviews: await Promise.all(reviewRecords.map(buildPublicReview)),
         };
       }),
   }),
@@ -368,6 +438,82 @@ export const appRouter = router({
         );
 
         return { refunded: false, requestOnly: true };
+      }),
+  }),
+  reviews: router({
+    featured: publicProcedure.query(async () => {
+      const reviewRecords = await listRecentReviews(3);
+      const featured = [];
+
+      for (const review of reviewRecords) {
+        const [tour, publicReview] = await Promise.all([
+          getTourById(review.tourId),
+          buildPublicReview(review),
+        ]);
+
+        if (!tour || tour.isPublished !== 1) {
+          continue;
+        }
+
+        featured.push({
+          ...publicReview,
+          tourName: tour.name,
+          tourSlug: tour.slug,
+        });
+      }
+
+      return featured;
+    }),
+    create: protectedProcedure
+      .input(
+        z.object({
+          bookingId: z.number().int().positive(),
+          rating: z.number().int().min(1).max(5),
+          comment: z.string().trim().min(20).max(1200),
+        }),
+      )
+      .mutation(async ({ ctx, input }) => {
+        const booking = await getBookingById(input.bookingId);
+        if (!booking || booking.userId !== ctx.user.id) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Reserva no encontrada." });
+        }
+
+        const [tour, session, existingReview] = await Promise.all([
+          getTourById(booking.tourId),
+          getSessionById(booking.sessionId),
+          getReviewByUserAndTour(ctx.user.id, booking.tourId),
+        ]);
+
+        if (!tour || !session) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "No se encontró la información del tour asociado a la reserva." });
+        }
+
+        const reviewEligibility = getReviewEligibility({
+          bookingStatus: booking.status,
+          paidAt: booking.paidAt,
+          sessionEndsAtUtcMs: session.endsAtUtcMs,
+          hasExistingReview: Boolean(existingReview),
+        });
+
+        if (!reviewEligibility.canLeaveReview) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: getReviewEligibilityMessage(reviewEligibility.reason),
+          });
+        }
+
+        const created = await createReview({
+          userId: ctx.user.id,
+          tourId: booking.tourId,
+          bookingId: booking.id,
+          rating: input.rating,
+          comment: input.comment,
+        });
+
+        return {
+          review: await buildPublicReview(created),
+          summary: await buildTourReviewSummary(booking.tourId),
+        };
       }),
   }),
   admin: router({

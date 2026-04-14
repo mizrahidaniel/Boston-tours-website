@@ -6,10 +6,12 @@ import {
   InsertBooking,
   InsertBookingCancellation,
   InsertNotificationLog,
+  InsertReview,
   InsertTour,
   InsertTourSession,
   InsertUser,
   notificationLogs,
+  reviews,
   tours,
   tourSessions,
   users,
@@ -446,6 +448,66 @@ export async function getBookingById(bookingId: number) {
   if (!db) return undefined;
   const result = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1);
   return result[0];
+}
+
+export async function createReview(input: InsertReview) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(reviews).values(input);
+  const reviewId = toResultInsertId(result);
+  const created = await db.select().from(reviews).where(eq(reviews.id, reviewId)).limit(1);
+  return created[0];
+}
+
+export async function getReviewByBookingId(bookingId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(reviews).where(eq(reviews.bookingId, bookingId)).limit(1);
+  return result[0];
+}
+
+export async function getReviewByUserAndTour(userId: number, tourId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(reviews).where(and(eq(reviews.userId, userId), eq(reviews.tourId, tourId))).limit(1);
+  return result[0];
+}
+
+export async function listReviewsByTourId(tourId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(reviews).where(eq(reviews.tourId, tourId)).orderBy(desc(reviews.createdAt));
+}
+
+export async function listReviewsForUser(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(reviews).where(eq(reviews.userId, userId)).orderBy(desc(reviews.createdAt));
+}
+
+export async function listRecentReviews(limit = 3) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(reviews).orderBy(desc(reviews.createdAt)).limit(limit);
+}
+
+export async function getReviewSummaryForTour(tourId: number) {
+  const db = await getDb();
+  if (!db) return { reviewCount: 0, averageRating: null as number | null };
+
+  const result = await db
+    .select({
+      reviewCount: sql<number>`count(*)`,
+      averageRating: sql<number | null>`round(avg(${reviews.rating}), 1)`,
+    })
+    .from(reviews)
+    .where(eq(reviews.tourId, tourId));
+
+  const reviewCount = Number(result[0]?.reviewCount ?? 0);
+  return {
+    reviewCount,
+    averageRating: reviewCount > 0 ? Number(result[0]?.averageRating ?? 0) : null,
+  };
 }
 
 export async function getBookingByCheckoutSessionId(checkoutSessionId: string) {
