@@ -50,3 +50,8 @@
 - [x] Completar una verificación reproducible de las fechas publicadas de ambos tours frente a Civitatis y documentar la coincidencia exacta por tour
 - [x] Añadir una prueba de integración db/router que demuestre que la sincronización recurrente respeta una sesión cancelada por administración y no la reabre ni duplica
 - [x] Añadir cobertura automatizada que valide la alineación de fechas expuestas por la app para ambos tours, no solo el helper puro de recurrencia
+- [x] Mejorar el panel de administración con una vista de calendario que muestre todas las próximas salidas de tours
+- [x] Mostrar en cada salida del calendario cuántas personas van apuntadas
+- [x] Facilitar desde la vista de administración el acceso a la información del contacto de cada reserva asociada a una salida
+- [x] Añadir pruebas automatizadas para la nueva vista de calendario administrativo y el acceso al detalle de asistentes
+- [x] Mostrar en la vista administrativa de calendario el contacto de la reserva, el tamaño del grupo y las notas de cada reserva asociada a una salida
