@@ -55,3 +55,6 @@
 - [x] Facilitar desde la vista de administración el acceso a la información del contacto de cada reserva asociada a una salida
 - [x] Añadir pruebas automatizadas para la nueva vista de calendario administrativo y el acceso al detalle de asistentes
 - [x] Mostrar en la vista administrativa de calendario el contacto de la reserva, el tamaño del grupo y las notas de cada reserva asociada a una salida
+- [x] Corregir el SEO de la portada para que el inicio detecte palabras clave relevantes del negocio
+- [x] Ajustar el título de la portada para que tenga entre 30 y 60 caracteres y se establezca desde el código con document.title
+- [x] Validar el cambio de SEO de la portada y guardar un nuevo checkpoint

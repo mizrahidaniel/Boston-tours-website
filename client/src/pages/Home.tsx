@@ -1,5 +1,7 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import PublicSiteHeader from "@/components/PublicSiteHeader";
+import { applyHomeSeo } from "@/lib/homeSeo";
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import {
@@ -55,6 +57,10 @@ export default function Home() {
   const toursQuery = trpc.tours.list.useQuery();
   const tours = toursQuery.data ?? [];
   const featuredTours = tours.slice(0, 2);
+
+  useEffect(() => {
+    applyHomeSeo();
+  }, []);
 
   if (toursQuery.isLoading) {
     return (
