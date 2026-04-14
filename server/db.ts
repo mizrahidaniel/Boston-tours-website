@@ -265,7 +265,7 @@ export async function upsertUser(user: InsertUser): Promise<void> {
 
   const values: InsertUser = { openId: user.openId };
   const updateSet: Record<string, unknown> = {};
-  const textFields = ["name", "email", "loginMethod", "stripeCustomerId"] as const;
+  const textFields = ["name", "email", "phone", "loginMethod", "stripeCustomerId"] as const;
   type TextField = (typeof textFields)[number];
 
   const assignNullable = (field: TextField) => {
@@ -316,7 +316,7 @@ export async function updateUserStripeCustomerId(userId: number, stripeCustomerI
   await db.update(users).set({ stripeCustomerId }).where(eq(users.id, userId));
 }
 
-export async function updateUserProfile(userId: number, input: { name?: string | null; email?: string | null }) {
+export async function updateUserProfile(userId: number, input: { name?: string | null; email?: string | null; phone?: string | null }) {
   const db = await getDb();
   if (!db) return undefined;
 
@@ -325,6 +325,7 @@ export async function updateUserProfile(userId: number, input: { name?: string |
     .set({
       name: input.name ?? null,
       email: input.email ?? null,
+      phone: input.phone ?? null,
     })
     .where(eq(users.id, userId));
 

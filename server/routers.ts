@@ -201,12 +201,14 @@ export const appRouter = router({
         z.object({
           name: z.string().trim().min(2).max(120),
           email: z.string().trim().email(),
+          phone: z.string().trim().min(7).max(40),
         }),
       )
       .mutation(async ({ ctx, input }) => {
         const updatedUser = await updateUserProfile(ctx.user.id, {
           name: input.name,
           email: input.email,
+          phone: input.phone,
         });
         if (!updatedUser) {
           throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "No se pudo actualizar el perfil." });
@@ -281,6 +283,7 @@ export const appRouter = router({
           attendeeCount: z.number().int().min(1).max(MAX_BOOKING_ATTENDEES).optional(),
           customerName: z.string().trim().min(2).max(120).optional(),
           customerEmail: z.string().trim().email().optional(),
+          customerPhone: z.string().trim().min(7).max(40).optional(),
           attendeeNotes: z.string().trim().max(1000).optional(),
         }),
       )
@@ -316,6 +319,14 @@ export const appRouter = router({
           });
         }
 
+        const customerPhone = input.customerPhone || user.phone || undefined;
+        if (!customerPhone) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Necesitamos un teléfono de contacto para completar la reserva.",
+          });
+        }
+
         await reserveSessionCapacity(session.id, attendeeCount);
 
         const booking = await createPendingBooking({
@@ -332,6 +343,7 @@ export const appRouter = router({
           status: "pending_payment",
           customerName: input.customerName || user.name || "",
           customerEmail,
+          customerPhone,
           attendeeNotes: input.attendeeNotes,
         });
 
@@ -340,10 +352,17 @@ export const appRouter = router({
         let stripeCustomerId = user.stripeCustomerId || undefined;
 
         try {
+          await updateUserProfile(ctx.user.id, {
+            name: input.customerName || user.name || null,
+            email: customerEmail,
+            phone: customerPhone,
+          });
+
           if (!stripeCustomerId) {
             const customer = await stripe.customers.create({
               email: customerEmail,
               name: input.customerName || user.name || undefined,
+              phone: customerPhone,
               metadata: {
                 user_id: String(ctx.user.id),
               },
@@ -364,6 +383,7 @@ export const appRouter = router({
               user_id: String(ctx.user.id),
               customer_email: customerEmail,
               customer_name: input.customerName || user.name || "",
+              customer_phone: customerPhone,
               session_id: String(session.id),
               tour_slug: tour.slug,
               adults: String(party.adults),

@@ -36,6 +36,13 @@
       "when": 1776193220396,
       "tag": "0004_spooky_terror",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1776194847317,
+      "tag": "0005_blue_banshee",
+      "breakpoints": true
     }
   ]
 }

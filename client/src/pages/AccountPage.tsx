@@ -4,7 +4,7 @@ import ReviewStars from "@/components/ReviewStars";
 import { Button } from "@/components/ui/button";
 import { canSaveContactProfile, getCheckoutState } from "@/lib/accountUi";
 import { trpc } from "@/lib/trpc";
-import { CalendarDays, CreditCard, Loader2, Mail, MapPin, ShieldCheck, UserRound } from "lucide-react";
+import { CalendarDays, CreditCard, Loader2, Mail, MapPin, Phone, ShieldCheck, UserRound } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { formatBookingPartyLabel } from "../../../shared/booking";
@@ -45,6 +45,7 @@ export default function AccountPage() {
   const [reviewDrafts, setReviewDrafts] = useState<Record<number, { rating: number; comment: string }>>({});
   const [profileName, setProfileName] = useState("");
   const [profileEmail, setProfileEmail] = useState("");
+  const [profilePhone, setProfilePhone] = useState("");
   const requestCancellation = trpc.bookings.requestCancellation.useMutation({
     onSuccess: data => {
       bookingsQuery.refetch();
@@ -98,6 +99,7 @@ export default function AccountPage() {
     if (user) {
       setProfileName(user.name ?? "");
       setProfileEmail(user.email ?? "");
+      setProfilePhone(user.phone ?? "");
     }
   }, [user]);
 
@@ -187,10 +189,20 @@ export default function AccountPage() {
                   placeholder="correo@ejemplo.com"
                 />
               </div>
+              <div>
+                <label className="flex items-center gap-2 text-sm font-medium text-slate-700"><Phone className="h-4 w-4" /> Teléfono</label>
+                <input
+                  type="tel"
+                  value={profilePhone}
+                  onChange={event => setProfilePhone(event.target.value)}
+                  className="mt-2 w-full rounded-2xl border bg-white px-4 py-3"
+                  placeholder="+1 617 555 0123"
+                />
+              </div>
               <Button
                 className="w-full"
-                disabled={updateProfile.isPending || !canSaveContactProfile(profileName, profileEmail)}
-                onClick={() => updateProfile.mutate({ name: profileName.trim(), email: profileEmail.trim() })}
+                disabled={updateProfile.isPending || !canSaveContactProfile(profileName, profileEmail, profilePhone)}
+                onClick={() => updateProfile.mutate({ name: profileName.trim(), email: profileEmail.trim(), phone: profilePhone.trim() })}
               >
                 {updateProfile.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Guardar perfil"}
               </Button>
@@ -231,7 +243,7 @@ export default function AccountPage() {
                         <h2 className="text-2xl font-semibold text-slate-950">{item.tour?.name ?? "Tour"}</h2>
                         <p className="mt-2 text-slate-600">{item.tour?.shortDescription}</p>
                       </div>
-                      <div className="grid gap-3 md:grid-cols-3">
+                      <div className="grid gap-3 md:grid-cols-4">
                         <div className="rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
                           <div className="flex items-center gap-2 font-medium text-slate-900"><CalendarDays className="h-4 w-4" /> Fecha</div>
                           <p className="mt-2">{formatDateTime(sessionDate)}</p>
@@ -243,6 +255,10 @@ export default function AccountPage() {
                         <div className="rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
                           <div className="flex items-center gap-2 font-medium text-slate-900"><CreditCard className="h-4 w-4" /> Total</div>
                           <p className="mt-2">{formatPrice(item.booking.totalPriceCents, item.booking.currency)}</p>
+                        </div>
+                        <div className="rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
+                          <div className="flex items-center gap-2 font-medium text-slate-900"><Phone className="h-4 w-4" /> Teléfono</div>
+                          <p className="mt-2">{item.booking.customerPhone || profilePhone || user?.phone || "Sin teléfono registrado"}</p>
                         </div>
                       </div>
 

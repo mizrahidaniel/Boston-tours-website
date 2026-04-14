@@ -88,3 +88,6 @@
 - [x] Añadir soporte de reservas para adultos, niños y bebés, con niños al 50% del precio y bebés gratis, incluyendo cálculo de totales y validaciones.
 - [x] Corregir el texto del mínimo de 3 personas para indicar que no es un requisito de reserva, sino una condición para que el tour no sea cancelado por baja demanda.
 - [x] Reemplazar el logo actual por el logo adjunto del usuario y alinear la marca en navegación, metadatos y elementos visibles clave.
+- [x] Añadir el teléfono como campo obligatorio en la reserva del tour.
+- [x] Guardar el teléfono introducido durante la reserva en el perfil del viajero para reutilizarlo.
+- [x] Mostrar y validar el teléfono guardado en las superficies relevantes de cuenta y administración.

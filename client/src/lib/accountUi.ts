@@ -6,6 +6,6 @@ export function getCheckoutState(search: string) {
   };
 }
 
-export function canSaveContactProfile(name: string, email: string) {
-  return name.trim().length >= 2 && email.trim().includes("@");
+export function canSaveContactProfile(name: string, email: string, phone: string) {
+  return name.trim().length >= 2 && email.trim().includes("@") && phone.trim().length >= 7;
 }

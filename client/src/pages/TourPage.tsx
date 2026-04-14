@@ -168,6 +168,7 @@ export default function TourPage({ slug }: { slug: string }) {
   const [bookingParty, setBookingParty] = useState(reservationIntent.party);
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
   const [attendeeNotes, setAttendeeNotes] = useState("");
 
   const sessionsByDate = useMemo(() => {
@@ -216,6 +217,12 @@ export default function TourPage({ slug }: { slug: string }) {
       ),
     );
   };
+
+  useEffect(() => {
+    setCustomerName(user?.name ?? "");
+    setCustomerEmail(user?.email ?? "");
+    setCustomerPhone(user?.phone ?? "");
+  }, [user?.email, user?.name, user?.phone]);
 
   useEffect(() => {
     if (!tour || !reservationIntent.shouldResumeReservation || !reservationIntent.sessionId) {
@@ -613,6 +620,18 @@ export default function TourPage({ slug }: { slug: string }) {
                 />
               </div>
               <div>
+                <label htmlFor="customerPhone" className="text-sm font-medium text-slate-700">Teléfono de contacto</label>
+                <input
+                  id="customerPhone"
+                  type="tel"
+                  value={customerPhone}
+                  onChange={event => setCustomerPhone(event.target.value)}
+                  placeholder={user?.phone ?? "+1 617 555 0123"}
+                  className="mt-2 w-full rounded-2xl border bg-white px-4 py-3"
+                  required
+                />
+              </div>
+              <div>
                 <label htmlFor="attendeeNotes" className="text-sm font-medium text-slate-700">Notas opcionales</label>
                 <textarea
                   id="attendeeNotes"
@@ -659,6 +678,11 @@ export default function TourPage({ slug }: { slug: string }) {
                       return;
                     }
 
+                    if (!customerPhone.trim()) {
+                      toast.error("Añade un teléfono de contacto antes de continuar.");
+                      return;
+                    }
+
                     const checkoutWindow = window.open("", "_blank");
 
                     try {
@@ -670,6 +694,7 @@ export default function TourPage({ slug }: { slug: string }) {
                         babies: normalizedParty.babies,
                         customerName: customerName || undefined,
                         customerEmail: customerEmail || undefined,
+                        customerPhone: customerPhone || undefined,
                         attendeeNotes: attendeeNotes || undefined,
                       });
 

@@ -302,6 +302,7 @@ export default function AdminPage({ section }: AdminPageProps) {
         record.booking.publicReference,
         record.booking.customerName,
         record.booking.customerEmail,
+        record.booking.customerPhone,
         record.tour?.name,
       ]
         .filter(Boolean)
@@ -898,6 +899,7 @@ export default function AdminPage({ section }: AdminPageProps) {
                           <div>
                             <p className="text-sm font-semibold text-foreground">{contact.customerName}</p>
                             <p className="text-sm text-muted-foreground">{contact.customerEmail}</p>
+                            <p className="text-sm text-muted-foreground">{contact.customerPhone}</p>
                           </div>
                           <Badge variant="outline">{formatBookingStatus(contact.status)}</Badge>
                         </div>
@@ -1036,6 +1038,7 @@ export default function AdminPage({ section }: AdminPageProps) {
                   <div className="mt-3 space-y-1 text-sm text-muted-foreground">
                     <p>{record.session ? formatDateTime(record.session.startsAtUtcMs) : "Salida pendiente"}</p>
                     <p>{record.booking.customerName || "Sin nombre"} · {record.booking.customerEmail || "Sin email"}</p>
+                    <p>{record.booking.customerPhone || "Sin teléfono"}</p>
                     <p>{attendeeSummary} · {formatCurrency(record.booking.totalPriceCents, record.booking.currency)}</p>
                     <p>Total de asistentes: {record.booking.attendeeCount}</p>
                   </div>

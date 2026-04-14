@@ -17,8 +17,9 @@ describe("account UI helpers", () => {
   });
 
   it("validates the minimum contact profile requirements", () => {
-    expect(canSaveContactProfile("Ana Pérez", "ana@example.com")).toBe(true);
-    expect(canSaveContactProfile("A", "ana@example.com")).toBe(false);
-    expect(canSaveContactProfile("Ana Pérez", "correo-invalido")).toBe(false);
+    expect(canSaveContactProfile("Ana Pérez", "ana@example.com", "+1 617 555 0123")).toBe(true);
+    expect(canSaveContactProfile("A", "ana@example.com", "+1 617 555 0123")).toBe(false);
+    expect(canSaveContactProfile("Ana Pérez", "correo-invalido", "+1 617 555 0123")).toBe(false);
+    expect(canSaveContactProfile("Ana Pérez", "ana@example.com", "123")).toBe(false);
   });
 });

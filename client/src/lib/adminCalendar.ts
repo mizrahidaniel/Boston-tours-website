@@ -46,6 +46,7 @@ export type AdminCalendarBooking = {
       | "canceled_no_refund";
     customerName?: string | null;
     customerEmail?: string | null;
+    customerPhone?: string | null;
     attendeeNotes?: string | null;
     createdAt?: Date | null;
     paidAt?: Date | null;
@@ -65,6 +66,7 @@ export type AdminReservationContact = {
   publicReference: string;
   customerName: string;
   customerEmail: string;
+  customerPhone: string;
   attendeeCount: number;
   adults: number;
   kids: number;
@@ -191,6 +193,7 @@ function buildReservationContacts(bookings: AdminCalendarBooking[]) {
       publicReference: item.booking.publicReference,
       customerName: item.booking.customerName?.trim() || "Sin nombre registrado",
       customerEmail: item.booking.customerEmail?.trim() || "Sin correo registrado",
+      customerPhone: item.booking.customerPhone?.trim() || "Sin teléfono registrado",
       attendeeCount: item.booking.attendeeCount,
       adults: item.booking.adults ?? item.booking.attendeeCount,
       kids: item.booking.kids ?? 0,
