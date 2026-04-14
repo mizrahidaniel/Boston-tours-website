@@ -60,6 +60,24 @@ const adminDashboardData = {
       tour: { id: 1, name: "Visita guiada por el MIT" },
       session: { id: 101, startsAtUtcMs: Date.parse("2026-04-20T14:00:00.000Z") },
     },
+    {
+      booking: {
+        id: 5002,
+        publicReference: "BOS-N9X5LY4-JA",
+        sessionId: 101,
+        attendeeCount: 3,
+        totalPriceCents: 22500,
+        currency: "USD",
+        status: "canceled_refunded",
+        customerName: "Lucía Gómez",
+        customerEmail: "lucia@example.com",
+        attendeeNotes: null,
+        createdAt: new Date("2026-04-02T15:00:00.000Z"),
+        paidAt: new Date("2026-04-02T15:10:00.000Z"),
+      },
+      tour: { id: 1, name: "Visita guiada por el MIT" },
+      session: { id: 101, startsAtUtcMs: Date.parse("2026-04-20T14:00:00.000Z") },
+    },
   ],
   cancellations: [
     {
@@ -70,13 +88,27 @@ const adminDashboardData = {
       eligibleForRefund: 1,
       refundStatus: "pending",
       refundAmountCents: 15000,
-      refundCurrency: "USD",
       stripeRefundId: null,
       adminNotes: null,
       requestedAt: new Date("2026-04-10T14:00:00.000Z"),
       resolvedAt: null,
       createdAt: new Date("2026-04-10T14:00:00.000Z"),
       updatedAt: new Date("2026-04-10T14:00:00.000Z"),
+    },
+    {
+      id: 42,
+      bookingId: 5002,
+      requestedByUserId: 8,
+      requestReason: "Cancelación ya procesada con reembolso",
+      eligibleForRefund: 1,
+      refundStatus: "succeeded",
+      refundAmountCents: 22500,
+      stripeRefundId: "re_123",
+      adminNotes: "Reembolso completado",
+      requestedAt: new Date("2026-04-11T09:00:00.000Z"),
+      resolvedAt: new Date("2026-04-11T09:30:00.000Z"),
+      createdAt: new Date("2026-04-11T09:00:00.000Z"),
+      updatedAt: new Date("2026-04-11T09:30:00.000Z"),
     },
   ],
 };
@@ -385,13 +417,17 @@ describe("AdminPage redesigned workflow", () => {
     });
   });
 
-  it("shows canceled sessions in the cancelaciones tab alongside pending cancellation requests", () => {
+  it("shows canceled sessions, resolved refunded bookings, and pending cancellation requests in the cancelaciones tab", () => {
     render(h(AdminPage, { section: "cancelaciones" }));
 
     expect(screen.getByText("Salidas ya canceladas")).not.toBeNull();
     expect(screen.getByText("Visita guiada por Boston")).not.toBeNull();
     expect(screen.getByText(/Guía no disponible/i)).not.toBeNull();
     expect(screen.getAllByTestId("admin-canceled-session-item").length).toBeGreaterThan(0);
+    expect(screen.getByText("Cancelaciones ya resueltas")).not.toBeNull();
+    expect(screen.getByText(/BOS-N9X5LY4-JA/i)).not.toBeNull();
+    expect(screen.getByText(/Reembolso completado/i)).not.toBeNull();
+    expect(screen.getAllByTestId("admin-resolved-cancellation-item").length).toBeGreaterThan(0);
     expect(screen.getByText("Solicitudes de cancelación")).not.toBeNull();
     expect(screen.getByText(/Cambio de plan/i)).not.toBeNull();
     expect(screen.getByRole("button", { name: /Aprobar/i })).not.toBeNull();

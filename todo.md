@@ -84,3 +84,4 @@
 - [x] Configurar el envío de emails con el nuevo dominio y validar la autenticación necesaria del remitente.
 - [x] Revisar y corregir redirects, callbacks y URLs dependientes del dominio para que funcionen correctamente con bostonurbantours.com.
 - [x] Verificar y corregir la pestaña de cancelaciones del panel admin para que muestre al menos las cancelaciones existentes.
+- [x] Verificar por qué reservas canceladas con reembolso, como BOS-N9X5LY4-JA, aparecen en Reservas pero no en la pestaña Cancelaciones del panel admin.

@@ -93,6 +93,20 @@ function formatBookingStatus(status: string) {
   return status;
 }
 
+function formatResolvedCancellationStatus(refundStatus: string, eligibleForRefund: number) {
+  if (refundStatus === "succeeded") return "Reembolso completado";
+  if (refundStatus === "pending") return "Reembolso en proceso";
+  if (eligibleForRefund) return "Cancelación aprobada";
+  return "Cancelación resuelta sin reembolso";
+}
+
+function resolvedCancellationBadgeVariant(refundStatus: string, eligibleForRefund: number): "default" | "secondary" | "outline" {
+  if (refundStatus === "succeeded") return "default";
+  if (refundStatus === "pending") return "secondary";
+  if (eligibleForRefund) return "secondary";
+  return "outline";
+}
+
 function statusBadgeVariant(status: "scheduled" | "sold_out" | "canceled" | "completed") {
   if (status === "canceled") return "destructive" as const;
   if (status === "sold_out") return "secondary" as const;
@@ -243,6 +257,14 @@ export default function AdminPage({ section }: AdminPageProps) {
 
   const pendingCancellations = useMemo(
     () => (dashboardQuery.data?.cancellations ?? []).filter(item => !item.resolvedAt),
+    [dashboardQuery.data?.cancellations],
+  );
+
+  const resolvedCancellations = useMemo(
+    () =>
+      (dashboardQuery.data?.cancellations ?? [])
+        .filter(item => item.resolvedAt)
+        .sort((a, b) => (b.resolvedAt?.getTime() ?? 0) - (a.resolvedAt?.getTime() ?? 0)),
     [dashboardQuery.data?.cancellations],
   );
 
@@ -1063,6 +1085,56 @@ export default function AdminPage({ section }: AdminPageProps) {
 
       <Card>
         <CardHeader>
+          <CardTitle>Cancelaciones ya resueltas</CardTitle>
+          <CardDescription>
+            Incluye reservas canceladas con o sin reembolso para que puedas contrastarlas con la pestaña de Reservas y ver su estado final.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {resolvedCancellations.length === 0 ? (
+            <EmptyState
+              title="No hay cancelaciones resueltas"
+              description="Las cancelaciones aprobadas o reembolsadas aparecerán aquí con su referencia, estado y fecha de resolución."
+            />
+          ) : (
+            <div className="space-y-4">
+              {resolvedCancellations.map(record => {
+                const bookingRecord = bookingById.get(record.bookingId);
+                return (
+                  <div key={record.id} className="rounded-2xl border p-4" data-testid="admin-resolved-cancellation-item">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p className="font-medium text-foreground">
+                          {bookingRecord?.tour?.name ?? `Reserva #${bookingRecord?.booking.publicReference ?? record.bookingId}`}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          Reserva {bookingRecord?.booking.publicReference ?? record.bookingId} · {bookingRecord?.booking.customerName || bookingRecord?.booking.customerEmail || "Cliente"}
+                        </p>
+                      </div>
+                      <Badge variant={resolvedCancellationBadgeVariant(record.refundStatus, record.eligibleForRefund)}>
+                        {formatResolvedCancellationStatus(record.refundStatus, record.eligibleForRefund)}
+                      </Badge>
+                    </div>
+                    <div className="mt-3 space-y-1 text-sm text-muted-foreground">
+                      <p>{record.requestReason ?? "Sin motivo indicado"}</p>
+                      <p>
+                        Estado reserva: {formatBookingStatus(bookingRecord?.booking.status ?? "cancelada")} · {bookingRecord ? formatCurrency(bookingRecord.booking.totalPriceCents, bookingRecord.booking.currency) : "Importe no disponible"}
+                      </p>
+                      <p>
+                        Resuelta el {record.resolvedAt?.toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" })}
+                        {record.refundAmountCents ? ` · Reembolso ${formatCurrency(record.refundAmountCents, bookingRecord?.booking.currency ?? "USD")}` : ""}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>Solicitudes de cancelación</CardTitle>
           <CardDescription>
             Gestiona las solicitudes abiertas desde una sola columna, con botones grandes y una lectura clara en móvil.
@@ -1153,7 +1225,7 @@ export default function AdminPage({ section }: AdminPageProps) {
     resumen: "Accesos rápidos y métricas para entrar enseguida en la tarea que necesitas resolver.",
     salidas: "Flujo simplificado en tres pasos: fecha, tour y reservas.",
     reservas: "Búsqueda rápida de reservas sin depender de otra vista intermedia.",
-    cancelaciones: "Consulta tanto las salidas ya canceladas como las solicitudes de cancelación todavía pendientes.",
+    cancelaciones: "Consulta las salidas canceladas, las cancelaciones ya resueltas y las solicitudes todavía pendientes desde un solo lugar.",
   };
 
   return (
