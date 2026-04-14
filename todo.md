@@ -42,3 +42,5 @@
 - [x] Diagnose why the published-domain login flow stalls on the Manus auth landing page after sign-in from a reservation attempt
 - [x] Fix the published OAuth callback/redirect behavior so reservation context resumes correctly on the live domain
 - [ ] Revalidate the published sign-in and reservation return flow after the auth-landing fix
+- [x] Desplazar automáticamente al usuario hasta la sección de reserva cuando vuelva del login con el contexto del tour restaurado
+- [x] Validar con pruebas el desplazamiento automático tras el login desde una intención de reserva

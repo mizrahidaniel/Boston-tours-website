@@ -3,9 +3,10 @@ import PublicSiteHeader from "@/components/PublicSiteHeader";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
+import { shouldAutoScrollToReservation, syncReservationHash } from "@/lib/reservationResume";
 import { getLoginUrl } from "@/const";
 import { ArrowLeft, CalendarDays, Clock3, Loader2, MapPin, Users } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 function toDateKey(timestamp: number) {
@@ -78,6 +79,8 @@ export default function TourPage({ slug }: { slug: string }) {
   const createCheckout = trpc.bookings.createCheckout.useMutation();
 
   const reservationIntent = useMemo(() => getReservationIntent(), []);
+  const reservationSectionRef = useRef<HTMLElement | null>(null);
+  const hasAutoScrolledToReservation = useRef(false);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
   const [selectedSessionId, setSelectedSessionId] = useState<number | null>(reservationIntent.sessionId);
   const [attendeeCount, setAttendeeCount] = useState(reservationIntent.attendeeCount ?? 1);
@@ -120,6 +123,35 @@ export default function TourPage({ slug }: { slug: string }) {
     setSelectedDate(currentDate => currentDate ?? new Date(preservedSession.startsAtUtcMs));
     setSelectedSessionId(currentSessionId => currentSessionId ?? preservedSession.id);
   }, [reservationIntent.sessionId, reservationIntent.shouldResumeReservation, tour]);
+
+  useEffect(() => {
+    if (!shouldAutoScrollToReservation({
+      isAuthenticated,
+      shouldResumeReservation: reservationIntent.shouldResumeReservation,
+      hasAutoScrolled: hasAutoScrolledToReservation.current,
+      requestedSessionId: reservationIntent.sessionId,
+      selectedSessionId,
+    })) {
+      return;
+    }
+
+    const reservationSection = reservationSectionRef.current ?? document.getElementById("reserva");
+
+    if (!reservationSection) {
+      return;
+    }
+
+    hasAutoScrolledToReservation.current = true;
+
+    const timer = window.setTimeout(() => {
+      reservationSection.scrollIntoView({ behavior: "smooth", block: "start" });
+      syncReservationHash();
+    }, 120);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [isAuthenticated, reservationIntent.sessionId, reservationIntent.shouldResumeReservation, selectedSessionId]);
 
   if (isLoading || !tour) {
     return (
@@ -272,7 +304,7 @@ export default function TourPage({ slug }: { slug: string }) {
             </section>
           </div>
 
-          <aside id="reserva" className="h-fit rounded-[2rem] border border-black/5 bg-white p-5 shadow-[0_30px_80px_rgba(15,23,42,0.12)] sm:p-6 lg:sticky lg:top-6">
+          <aside ref={reservationSectionRef} id="reserva" className="h-fit scroll-mt-24 rounded-[2rem] border border-black/5 bg-white p-5 shadow-[0_30px_80px_rgba(15,23,42,0.12)] sm:p-6 lg:sticky lg:top-6">
             <div className="flex items-center gap-2 text-sm font-medium text-slate-500">
               <CalendarDays className="h-4 w-4" /> Reserva tu fecha
             </div>
