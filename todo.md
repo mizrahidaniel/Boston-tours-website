@@ -108,3 +108,5 @@
 - [x] Corregir el icono de signo de interrogación o marcador roto que aparece en el detalle visual del pago dentro de la experiencia de checkout/cuenta.
 - [x] Hacer que la página `Mi cuenta` muestre el importe realmente pagado tras cupones o descuentos, en lugar del precio base del producto.
 - [x] Añadir o actualizar pruebas de regresión para el resumen de pago con descuentos reales y para la representación visual corregida del detalle del método de pago.
+- [x] Conectar las cancelaciones con reembolso elegibles a Stripe para que la acción administrativa dispare un refund real y persistir correctamente el resultado.
+- [x] Añadir o actualizar pruebas de regresión para validar que las cancelaciones con reembolso crean el refund en Stripe y guardan el estado devuelto.

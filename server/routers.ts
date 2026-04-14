@@ -142,6 +142,44 @@ function getBookingParty(booking: {
   );
 }
 
+async function createStripeRefundForBooking(
+  booking: {
+    id: number;
+    userId: number;
+    stripePaymentIntentId: string | null;
+    totalPriceCents: number;
+  },
+  options?: {
+    cancellationId?: number;
+    refundSource?: "customer_self_service" | "admin_approved_cancellation";
+  },
+) {
+  if (!booking.stripePaymentIntentId) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "No se encontró el pago asociado a esta reserva.",
+    });
+  }
+
+  const stripe = getStripeClient();
+  const refund = await stripe.refunds.create({
+    payment_intent: booking.stripePaymentIntentId,
+    reason: "requested_by_customer",
+    metadata: {
+      booking_id: String(booking.id),
+      user_id: String(booking.userId),
+      refund_source: options?.refundSource ?? "customer_self_service",
+      ...(options?.cancellationId ? { cancellation_id: String(options.cancellationId) } : {}),
+    },
+  });
+
+  return {
+    stripeRefundId: refund.id,
+    refundStatus: refund.status === "succeeded" ? "succeeded" : "pending",
+    refundAmountCents: typeof refund.amount === "number" ? refund.amount : booking.totalPriceCents,
+  } as const;
+}
+
 async function buildTourReviewSummary(tourId: number) {
   const summary = await getReviewSummaryForTour(tourId);
   return {
@@ -495,21 +533,8 @@ export const appRouter = router({
         );
 
         if (eligibleForRefund) {
-          if (!booking.stripePaymentIntentId) {
-            throw new TRPCError({
-              code: "BAD_REQUEST",
-              message: "No se encontró el pago asociado a esta reserva.",
-            });
-          }
-
-          const stripe = getStripeClient();
-          const refund = await stripe.refunds.create({
-            payment_intent: booking.stripePaymentIntentId,
-            reason: "requested_by_customer",
-            metadata: {
-              booking_id: String(booking.id),
-              user_id: String(booking.userId),
-            },
+          const refund = await createStripeRefundForBooking(booking, {
+            refundSource: "customer_self_service",
           });
 
           await createCancellationRecord({
@@ -517,9 +542,9 @@ export const appRouter = router({
             requestedByUserId: booking.userId,
             requestReason: input.reason,
             eligibleForRefund: 1,
-            refundStatus: refund.status === "succeeded" ? "succeeded" : "pending",
-            refundAmountCents: booking.totalPriceCents,
-            stripeRefundId: refund.id,
+            refundStatus: refund.refundStatus,
+            refundAmountCents: refund.refundAmountCents,
+            stripeRefundId: refund.stripeRefundId,
             resolvedAt: new Date(),
           });
           await updateBooking(booking.id, { status: "canceled_refunded" });
@@ -539,7 +564,7 @@ export const appRouter = router({
                 details: [
                   { label: "Referencia", value: booking.publicReference },
                   { label: "Asistentes", value: formatBookingPartyLabel(getBookingParty(booking)) },
-                  { label: "Importe reembolsado", value: `US$ ${(booking.totalPriceCents / 100).toFixed(2)}` },
+                  { label: "Importe reembolsado", value: `US$ ${(refund.refundAmountCents / 100).toFixed(2)}` },
                 ],
               }),
             });
@@ -785,6 +810,57 @@ export const appRouter = router({
           return { approved: false };
         }
 
+        if (cancellation.eligibleForRefund) {
+          const refund: Awaited<ReturnType<typeof createStripeRefundForBooking>> = cancellation.stripeRefundId
+            ? {
+                stripeRefundId: cancellation.stripeRefundId,
+                refundStatus: cancellation.refundStatus === "succeeded" ? "succeeded" : "pending",
+                refundAmountCents: cancellation.refundAmountCents ?? booking.totalPriceCents,
+              }
+            : await createStripeRefundForBooking(booking, {
+                cancellationId: cancellation.id,
+                refundSource: "admin_approved_cancellation",
+              });
+
+          await updateCancellation(cancellation.id, {
+            adminNotes: input.adminNotes,
+            resolvedAt: new Date(),
+            refundStatus: refund.refundStatus,
+            refundAmountCents: refund.refundAmountCents,
+            stripeRefundId: refund.stripeRefundId,
+          });
+          await updateBooking(booking.id, { status: "canceled_refunded" });
+          await releaseSessionCapacity(booking.sessionId, booking.attendeeCount);
+
+          const [tour, session, user] = await Promise.all([
+            getTourById(booking.tourId),
+            getSessionById(booking.sessionId),
+            getUserById(booking.userId),
+          ]);
+
+          if (tour && session && booking.customerEmail && user) {
+            await sendCustomerEmail({
+              bookingId: booking.id,
+              userId: booking.userId,
+              recipient: booking.customerEmail,
+              subject: `Reembolso procesado: ${tour.name}`,
+              eventType: "refund_processed",
+              html: renderBrandedEmail({
+                title: `Reembolso procesado: ${tour.name}`,
+                greetingName: booking.customerName || user.name || "viajero",
+                introHtml: `<p>Tu solicitud de cancelación para <strong>${tour.name}</strong> del ${bookingDateLabel(session.startsAtUtcMs)} ha sido aprobada y el reembolso ya fue solicitado en Stripe.</p>`,
+                details: [
+                  { label: "Referencia", value: booking.publicReference },
+                  { label: "Asistentes", value: formatBookingPartyLabel(getBookingParty(booking)) },
+                  { label: "Importe reembolsado", value: `US$ ${(refund.refundAmountCents / 100).toFixed(2)}` },
+                ],
+              }),
+            });
+          }
+
+          return { approved: true, refunded: true };
+        }
+
         await updateCancellation(cancellation.id, {
           adminNotes: input.adminNotes,
           resolvedAt: new Date(),
@@ -818,7 +894,7 @@ export const appRouter = router({
           });
         }
 
-        return { approved: true };
+        return { approved: true, refunded: false };
       }),
   }),
 });
