@@ -373,6 +373,9 @@ export const appRouter = router({
 
           const checkoutSession = await stripe.checkout.sessions.create({
             mode: "payment",
+            ui_mode: "embedded" as never,
+            redirect_on_completion: "always",
+            return_url: `${origin}/cuenta?checkout=success&booking=${booking.publicReference}&session_id={CHECKOUT_SESSION_ID}`,
             allow_promotion_codes: true,
             line_items: buildCheckoutLineItems({ tour, session, party }),
             customer: stripeCustomerId,
@@ -390,15 +393,19 @@ export const appRouter = router({
               kids: String(party.kids),
               babies: String(party.babies),
             },
-            success_url: `${origin}/cuenta?checkout=success&booking=${booking.publicReference}`,
-            cancel_url: `${origin}/tour/${tour.slug}?checkout=cancelled`,
           });
+
+          if (!checkoutSession.client_secret) {
+            throw new Error("Stripe no devolvió el client secret de la sesión embebida.");
+          }
 
           await updateBooking(booking.id, { stripeCheckoutSessionId: checkoutSession.id });
 
           return {
-            checkoutUrl: checkoutSession.url,
             bookingReference: booking.publicReference,
+            checkoutSessionId: checkoutSession.id,
+            clientSecret: checkoutSession.client_secret,
+            tourSlug: tour.slug,
           };
         } catch (error) {
           await releaseSessionCapacity(session.id, attendeeCount);

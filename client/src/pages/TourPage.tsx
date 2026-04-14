@@ -4,6 +4,7 @@ import ReviewStars from "@/components/ReviewStars";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
+import { buildEmbeddedCheckoutPath, persistEmbeddedCheckoutSession } from "@/lib/accountUi";
 import { applyTourSeo } from "@/lib/homeSeo";
 import { shouldAutoScrollToReservation, syncReservationHash } from "@/lib/reservationResume";
 import { getLoginUrl } from "@/const";
@@ -683,8 +684,6 @@ export default function TourPage({ slug }: { slug: string }) {
                       return;
                     }
 
-                    const checkoutWindow = window.open("", "_blank");
-
                     try {
                       const data = await createCheckout.mutateAsync({
                         sessionId: selectedSession.id,
@@ -698,21 +697,24 @@ export default function TourPage({ slug }: { slug: string }) {
                         attendeeNotes: attendeeNotes || undefined,
                       });
 
-                      if (!data.checkoutUrl) {
-                        checkoutWindow?.close();
-                        toast.error("No se recibió la URL de pago.");
+                      if (!data.clientSecret) {
+                        toast.error("No se recibió la sesión de pago segura.");
                         return;
                       }
 
-                      toast.success("Abriendo el pago seguro en una nueva pestaña.");
-                      if (checkoutWindow) {
-                        checkoutWindow.location.href = data.checkoutUrl;
-                        checkoutWindow.opener = null;
-                      } else {
-                        window.location.href = data.checkoutUrl;
-                      }
+                      persistEmbeddedCheckoutSession(
+                        {
+                          bookingReference: data.bookingReference,
+                          checkoutSessionId: data.checkoutSessionId,
+                          clientSecret: data.clientSecret,
+                          tourSlug: data.tourSlug,
+                        },
+                        window.sessionStorage,
+                      );
+
+                      toast.success("Cargando el pago seguro en la misma página.");
+                      window.location.assign(buildEmbeddedCheckoutPath(data.bookingReference));
                     } catch (error) {
-                      checkoutWindow?.close();
                       toast.error(error instanceof Error ? error.message : "No se pudo iniciar el pago.");
                     }
                   }}

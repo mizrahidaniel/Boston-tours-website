@@ -8,6 +8,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import AdminPage from "./pages/AdminPage";
 import AccountPage from "./pages/AccountPage";
+import EmbeddedCheckoutPage from "./pages/EmbeddedCheckoutPage";
 import Home from "./pages/Home";
 import TourPage from "./pages/TourPage";
 
@@ -33,6 +34,15 @@ function AppSeoManager() {
       return;
     }
 
+    if (location.startsWith("/pago/")) {
+      applyNoIndexSeo(
+        "Pago seguro | Boston Urban Tours",
+        "Página privada de pago embebido para completar reservas de Boston Urban Tours con Stripe.",
+        location,
+      );
+      return;
+    }
+
     if (location !== "/" && !location.startsWith("/tour/")) {
       applyNoIndexSeo(
         "Página no encontrada | Boston Urban Tours",
@@ -52,6 +62,7 @@ function Router() {
       <Switch>
         <Route path="/" component={Home} />
         <Route path="/tour/:slug">{params => <TourPage slug={params.slug} />}</Route>
+        <Route path="/pago/:bookingReference">{params => <EmbeddedCheckoutPage bookingReference={params.bookingReference} />}</Route>
         <Route path="/cuenta" component={AccountPage} />
         <Route path="/admin/:section">{params => <AdminPage section={params.section} />}</Route>
         <Route path="/admin">{() => <AdminPage />}</Route>

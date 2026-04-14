@@ -99,3 +99,5 @@
 - [x] Implement a 24-hour pre-tour reminder email using the same HTML logo template.
 - [x] Add or update regression tests covering the new footer, booking-summary content, and reminder email flow.
 - [x] Corregir el teléfono de contacto de Maria Olga Isaza a 6179013685 en el branding compartido, enlaces de llamada/WhatsApp y pruebas asociadas.
+- [x] Migrar Stripe de modo sandbox a la configuración real con UI embebida, incluyendo nuevas claves, webhook en vivo y validación completa del flujo de pago.
+- [x] Solicitar y configurar de forma segura las nuevas credenciales de Stripe necesarias para la integración real embebida.
