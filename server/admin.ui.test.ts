@@ -35,9 +35,9 @@ const adminDashboardData = {
       endsAtUtcMs: Date.parse("2026-04-21T17:30:00.000Z"),
       maxAttendees: 18,
       bookedAttendees: 7,
-      status: "scheduled",
+      status: "canceled",
       meetingPointOverride: null,
-      cancelReason: null,
+      cancelReason: "Guía no disponible",
       priceOverrideCents: null,
     },
   ],
@@ -276,9 +276,9 @@ describe("AdminPage redesigned workflow", () => {
         endsAtUtcMs: Date.parse("2026-04-21T17:30:00.000Z"),
         maxAttendees: 18,
         bookedAttendees: 7,
-        status: "scheduled",
+        status: "canceled",
         meetingPointOverride: null,
-        cancelReason: null,
+        cancelReason: "Guía no disponible",
         priceOverrideCents: null,
       },
     );
@@ -385,9 +385,13 @@ describe("AdminPage redesigned workflow", () => {
     });
   });
 
-  it("renders the dedicated cancellation section instead of reusing the summary view", () => {
+  it("shows canceled sessions in the cancelaciones tab alongside pending cancellation requests", () => {
     render(h(AdminPage, { section: "cancelaciones" }));
 
+    expect(screen.getByText("Salidas ya canceladas")).not.toBeNull();
+    expect(screen.getByText("Visita guiada por Boston")).not.toBeNull();
+    expect(screen.getByText(/Guía no disponible/i)).not.toBeNull();
+    expect(screen.getAllByTestId("admin-canceled-session-item").length).toBeGreaterThan(0);
     expect(screen.getByText("Solicitudes de cancelación")).not.toBeNull();
     expect(screen.getByText(/Cambio de plan/i)).not.toBeNull();
     expect(screen.getByRole("button", { name: /Aprobar/i })).not.toBeNull();

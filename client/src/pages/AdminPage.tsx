@@ -246,6 +246,11 @@ export default function AdminPage({ section }: AdminPageProps) {
     [dashboardQuery.data?.cancellations],
   );
 
+  const canceledSessions = useMemo(
+    () => calendarModel.upcomingEvents.filter(event => event.status === "canceled"),
+    [calendarModel.upcomingEvents],
+  );
+
   const recentBookings = useMemo(() => (dashboardQuery.data?.bookings ?? []).slice(0, 12), [dashboardQuery.data?.bookings]);
 
   const activeBookingsCount = useMemo(
@@ -1015,6 +1020,49 @@ export default function AdminPage({ section }: AdminPageProps) {
     <div className="space-y-6">
       <Card>
         <CardHeader>
+          <CardTitle>Salidas ya canceladas</CardTitle>
+          <CardDescription>
+            Aquí verás las salidas que ya fueron canceladas desde la agenda administrativa, aunque no exista una solicitud pendiente del cliente.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {canceledSessions.length === 0 ? (
+            <EmptyState
+              title="No hay salidas canceladas"
+              description="Cuando una salida quede cancelada desde la agenda administrativa aparecerá aquí con su motivo y fecha."
+            />
+          ) : (
+            <div className="space-y-4">
+              {canceledSessions.map(event => (
+                <div key={event.id} className="rounded-2xl border p-4" data-testid="admin-canceled-session-item">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="font-medium text-foreground">{event.tourName}</p>
+                      <p className="text-sm text-muted-foreground">{event.dateTimeLabel} · {event.meetingPointLabel}</p>
+                    </div>
+                    <Badge variant="destructive">Cancelada</Badge>
+                  </div>
+                  <div className="mt-3 space-y-1 text-sm text-muted-foreground">
+                    <p>{formatDateKeyLabel(event.dateKey)} · {event.occupancyLabel} plazas ocupadas</p>
+                    <p>{event.reservationCount} reserva(s) asociada(s)</p>
+                  </div>
+                  <p className="mt-3 rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                    Motivo: {event.cancelReason}
+                  </p>
+                  <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                    <Button type="button" variant="outline" className="sm:flex-1" onClick={() => window.location.assign("/admin/salidas")}>
+                      Abrir en agenda
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>Solicitudes de cancelación</CardTitle>
           <CardDescription>
             Gestiona las solicitudes abiertas desde una sola columna, con botones grandes y una lectura clara en móvil.
@@ -1105,7 +1153,7 @@ export default function AdminPage({ section }: AdminPageProps) {
     resumen: "Accesos rápidos y métricas para entrar enseguida en la tarea que necesitas resolver.",
     salidas: "Flujo simplificado en tres pasos: fecha, tour y reservas.",
     reservas: "Búsqueda rápida de reservas sin depender de otra vista intermedia.",
-    cancelaciones: "Resolución clara de solicitudes pendientes con acciones directas.",
+    cancelaciones: "Consulta tanto las salidas ya canceladas como las solicitudes de cancelación todavía pendientes.",
   };
 
   return (
