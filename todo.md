@@ -41,6 +41,12 @@
 - [x] Añadir validación automatizada del retorno post-login desde un intento de reserva
 - [x] Diagnose why the published-domain login flow stalls on the Manus auth landing page after sign-in from a reservation attempt
 - [x] Fix the published OAuth callback/redirect behavior so reservation context resumes correctly on the live domain
-- [ ] Revalidate the published sign-in and reservation return flow after the auth-landing fix
+- [x] Revalidate the published sign-in and reservation return flow after the auth-landing fix
 - [x] Desplazar automáticamente al usuario hasta la sección de reserva cuando vuelva del login con el contexto del tour restaurado
 - [x] Validar con pruebas el desplazamiento automático tras el login desde una intención de reserva
+- [x] Verificar que las fechas publicadas para los tours coincidan con las fechas actuales visibles en Civitatis
+- [x] Hacer que las salidas de los tours se generen con recurrencia semanal por defecto, salvo cancelación explícita por parte del administrador
+- [x] Añadir pruebas automatizadas para la alineación de fechas y la recurrencia semanal por defecto con cancelaciones administrativas
+- [x] Completar una verificación reproducible de las fechas publicadas de ambos tours frente a Civitatis y documentar la coincidencia exacta por tour
+- [x] Añadir una prueba de integración db/router que demuestre que la sincronización recurrente respeta una sesión cancelada por administración y no la reabre ni duplica
+- [x] Añadir cobertura automatizada que valide la alineación de fechas expuestas por la app para ambos tours, no solo el helper puro de recurrencia

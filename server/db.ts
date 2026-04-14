@@ -15,6 +15,11 @@ import {
   users,
 } from "../drizzle/schema";
 import { ENV } from "./_core/env";
+import {
+  buildMissingRecurringSessions,
+  DEFAULT_RECURRING_LOOKAHEAD_DAYS,
+  RECURRING_TOUR_TEMPLATES,
+} from "./recurringSchedule";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -32,7 +37,9 @@ function buildFutureUtcMs(daysAhead: number, hourUtc: number, minuteUtc: number)
   return target.getTime();
 }
 
-const seededTours: Array<InsertTour & { sessions: Array<Omit<InsertTourSession, "tourId">> }> = [
+type SeededTour = InsertTour & { sessions: Array<Omit<InsertTourSession, "tourId">> };
+
+const seededTours: SeededTour[] = [
   {
     slug: "visita-guiada-mit",
     name: "Visita guiada por el MIT",
@@ -183,6 +190,31 @@ const seededTours: Array<InsertTour & { sessions: Array<Omit<InsertTourSession, 
   }
 ];
 
+export async function syncRecurringSessionsForTour(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, seed: SeededTour, tourId: number) {
+  const template = RECURRING_TOUR_TEMPLATES[seed.slug];
+  if (!template) {
+    const existingSessions = await db.select().from(tourSessions).where(eq(tourSessions.tourId, tourId)).limit(1);
+    if (existingSessions.length === 0) {
+      for (const session of seed.sessions) {
+        await db.insert(tourSessions).values({ ...session, tourId });
+      }
+    }
+    return;
+  }
+
+  const existingSessions = await db.select().from(tourSessions).where(eq(tourSessions.tourId, tourId));
+  const missingSessions = buildMissingRecurringSessions({
+    tourId,
+    template,
+    existingStartsAtUtcMs: existingSessions.map((session) => session.startsAtUtcMs),
+    lookaheadDays: DEFAULT_RECURRING_LOOKAHEAD_DAYS,
+  });
+
+  for (const session of missingSessions) {
+    await db.insert(tourSessions).values(session);
+  }
+}
+
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
@@ -211,12 +243,7 @@ export async function ensureSeedData() {
       tourId = toResultInsertId(result);
     }
 
-    const existingSessions = await db.select().from(tourSessions).where(eq(tourSessions.tourId, tourId)).limit(1);
-    if (existingSessions.length === 0) {
-      for (const session of sessions) {
-        await db.insert(tourSessions).values({ ...session, tourId });
-      }
-    }
+    await syncRecurringSessionsForTour(db, seed, tourId);
   }
 }
 
@@ -322,6 +349,7 @@ export async function getTourById(tourId: number) {
 }
 
 export async function listUpcomingSessionsByTourId(tourId: number) {
+  await ensureSeedData();
   const db = await getDb();
   if (!db) return [];
   return db
@@ -339,6 +367,7 @@ export async function getSessionById(sessionId: number) {
 }
 
 export async function listAdminSessions() {
+  await ensureSeedData();
   const db = await getDb();
   if (!db) return [];
   return db.select().from(tourSessions).orderBy(asc(tourSessions.startsAtUtcMs));

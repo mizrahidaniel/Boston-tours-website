@@ -11,3 +11,5 @@ On the authenticated MIT tour page, navigating to `/tour/visita-guiada-mit?inten
 The authenticated account page at `/cuenta` was then opened successfully. It confirms the test browser session still has an active application login, although no visible logout action appears in the initial viewport.
 
 A follow-up search on the authenticated account page did not find a visible `Cerrar sesión` or `Salir` control in the current rendered account UI. Based on the available browser state, a true manual sign-out and fresh post-login return-flow run could not be completed from the visible application interface during this pass.
+
+On the Manus domain `https://bostontour-gymiweva.manus.space/`, the public homepage loaded successfully. Navigating directly to `https://bostontour-gymiweva.manus.space/tour/visita-guiada-mit?intent=reserve&attendees=2` opened the MIT tour page on the reservation panel itself, with the attendee input already restored to `2` and the login CTA visible. This confirms that, on the live-style domain while unauthenticated, the reservation intent still preserves context and brings the booking UI into view before authentication.
