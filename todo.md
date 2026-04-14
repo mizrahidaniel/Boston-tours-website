@@ -37,3 +37,5 @@
 - [x] Rebranding del sitio a "Boston Urban Tours" en navegación, cabeceras, metadatos y superficies públicas clave
 - [x] Actualizar la configuración de la aplicación para reflejar la nueva marca de forma consistente
 - [x] Revalidar la identidad visual y textual de la marca tras el cambio de nombre
+- [x] Corregir el flujo de inicio de sesión durante la reserva para conservar el contexto del tour y redirigir al usuario a la página correcta tras autenticarse
+- [x] Añadir validación automatizada del retorno post-login desde un intento de reserva

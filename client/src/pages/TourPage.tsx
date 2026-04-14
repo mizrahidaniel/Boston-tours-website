@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import { getLoginUrl } from "@/const";
 import { ArrowLeft, CalendarDays, Clock3, Loader2, MapPin, Users } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 function toDateKey(timestamp: number) {
@@ -33,6 +33,36 @@ function formatDateTime(timestamp: number) {
   });
 }
 
+function getReservationIntent() {
+  const searchParams = new URLSearchParams(window.location.search);
+  const rawSessionId = Number(searchParams.get("session"));
+  const rawAttendeeCount = Number(searchParams.get("attendees"));
+
+  return {
+    shouldResumeReservation: searchParams.get("intent") === "reserve",
+    sessionId: Number.isInteger(rawSessionId) && rawSessionId > 0 ? rawSessionId : null,
+    attendeeCount: Number.isInteger(rawAttendeeCount) && rawAttendeeCount > 0 ? Math.min(rawAttendeeCount, 10) : null,
+  };
+}
+
+function buildReservationReturnPath(params: { slug: string; sessionId: number | null; attendeeCount: number }) {
+  const searchParams = new URLSearchParams(window.location.search);
+  searchParams.set("intent", "reserve");
+
+  if (params.sessionId) {
+    searchParams.set("session", String(params.sessionId));
+  }
+
+  if (params.attendeeCount > 1) {
+    searchParams.set("attendees", String(params.attendeeCount));
+  } else {
+    searchParams.delete("attendees");
+  }
+
+  const query = searchParams.toString();
+  return `/tour/${params.slug}${query ? `?${query}` : ""}#reserva`;
+}
+
 const SHARED_PRACTICAL_INFO = {
   included: ["Guía en español"],
   reservation: ["Confirmación inmediata", "Reserva hasta 3 horas antes si quedan plazas", "Bono electrónico para llevar en el móvil"],
@@ -47,9 +77,10 @@ export default function TourPage({ slug }: { slug: string }) {
   const { data: tour, isLoading } = trpc.tours.bySlug.useQuery({ slug });
   const createCheckout = trpc.bookings.createCheckout.useMutation();
 
+  const reservationIntent = useMemo(() => getReservationIntent(), []);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
-  const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null);
-  const [attendeeCount, setAttendeeCount] = useState(1);
+  const [selectedSessionId, setSelectedSessionId] = useState<number | null>(reservationIntent.sessionId);
+  const [attendeeCount, setAttendeeCount] = useState(reservationIntent.attendeeCount ?? 1);
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
   const [attendeeNotes, setAttendeeNotes] = useState("");
@@ -74,6 +105,21 @@ export default function TourPage({ slug }: { slug: string }) {
     () => selectedSessions.find(session => session.id === selectedSessionId) ?? selectedSessions[0],
     [selectedSessionId, selectedSessions],
   );
+
+  useEffect(() => {
+    if (!tour || !reservationIntent.shouldResumeReservation || !reservationIntent.sessionId) {
+      return;
+    }
+
+    const preservedSession = tour.sessions.find(session => session.id === reservationIntent.sessionId);
+
+    if (!preservedSession) {
+      return;
+    }
+
+    setSelectedDate(currentDate => currentDate ?? new Date(preservedSession.startsAtUtcMs));
+    setSelectedSessionId(currentSessionId => currentSessionId ?? preservedSession.id);
+  }, [reservationIntent.sessionId, reservationIntent.shouldResumeReservation, tour]);
 
   if (isLoading || !tour) {
     return (
@@ -226,7 +272,7 @@ export default function TourPage({ slug }: { slug: string }) {
             </section>
           </div>
 
-          <aside className="h-fit rounded-[2rem] border border-black/5 bg-white p-5 shadow-[0_30px_80px_rgba(15,23,42,0.12)] sm:p-6 lg:sticky lg:top-6">
+          <aside id="reserva" className="h-fit rounded-[2rem] border border-black/5 bg-white p-5 shadow-[0_30px_80px_rgba(15,23,42,0.12)] sm:p-6 lg:sticky lg:top-6">
             <div className="flex items-center gap-2 text-sm font-medium text-slate-500">
               <CalendarDays className="h-4 w-4" /> Reserva tu fecha
             </div>
@@ -328,7 +374,17 @@ export default function TourPage({ slug }: { slug: string }) {
                 La actividad requiere un mínimo de 3 participantes y ofrece cancelación gratuita con reembolso completo hasta 24 horas antes del inicio.
               </p>
               {!isAuthenticated ? (
-                <Button className="mt-5 w-full" onClick={() => { window.location.href = getLoginUrl(); }}>
+                <Button
+                  className="mt-5 w-full"
+                  onClick={() => {
+                    const returnPath = buildReservationReturnPath({
+                      slug,
+                      sessionId: selectedSession?.id ?? selectedSessionId,
+                      attendeeCount,
+                    });
+                    window.location.href = getLoginUrl(returnPath);
+                  }}
+                >
                   Inicia sesión para reservar
                 </Button>
               ) : (
