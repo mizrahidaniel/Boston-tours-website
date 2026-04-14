@@ -63,4 +63,18 @@ describe("recurring schedule generation", () => {
     expect(missing.map((session) => session.startsAtUtcMs)).not.toContain(Date.UTC(2026, 3, 14, 19, 0, 0));
     expect(missing[0].startsAtUtcMs).toBe(Date.UTC(2026, 3, 15, 19, 0, 0));
   });
+
+  it("skips date keys that have been blocked by admin", () => {
+    const sessions = buildRecurringSessions({
+      tourId: 1,
+      template: RECURRING_TOUR_TEMPLATES["visita-guiada-mit"],
+      nowMs: Date.UTC(2026, 3, 13, 12, 0, 0),
+      lookaheadDays: 7,
+      blockedDateKeys: ["2026-04-16", "2026-04-18"],
+    });
+
+    expect(sessions.map((session) => isoDate(session.startsAtUtcMs))).not.toContain("2026-04-16");
+    expect(sessions.map((session) => isoDate(session.startsAtUtcMs))).not.toContain("2026-04-18");
+    expect(sessions.map((session) => isoDate(session.startsAtUtcMs))).toContain("2026-04-17");
+  });
 });

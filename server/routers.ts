@@ -6,6 +6,7 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import {
+  blockScheduleDates,
   createCancellationRecord,
   createPendingBooking,
   createReview,
@@ -19,6 +20,7 @@ import {
   getSessionById,
   getTourById,
   getUserById,
+  isScheduleDateBlocked,
   listAdminSessions,
   listBookingsForAdmin,
   listBookingsForUser,
@@ -69,6 +71,15 @@ function bookingDateLabel(startsAtUtcMs: number) {
     timeStyle: "short",
     timeZone: "America/New_York",
   });
+}
+
+function sessionDateKey(startsAtUtcMs: number) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(startsAtUtcMs));
 }
 
 async function buildTourReviewSummary(tourId: number) {
@@ -532,6 +543,14 @@ export const appRouter = router({
     createSession: adminProcedure
       .input(sessionInputSchema)
       .mutation(async ({ ctx, input }) => {
+        const dateKey = sessionDateKey(input.startsAtUtcMs);
+        if (await isScheduleDateBlocked(dateKey)) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "La fecha seleccionada está bloqueada por administración y no admite nuevas reservas.",
+          });
+        }
+
         return createSession({
           ...input,
           status: "scheduled",
@@ -563,6 +582,38 @@ export const appRouter = router({
           status: "canceled",
           cancelReason: input.reason ?? "Cancelada por administración",
         });
+      }),
+    cancelDates: adminProcedure
+      .input(
+        z.object({
+          dateKeys: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).min(1),
+          reason: z.string().trim().max(1000).optional(),
+        }),
+      )
+      .mutation(async ({ ctx, input }) => {
+        const uniqueDateKeys = Array.from(new Set(input.dateKeys));
+        const sessions = await listAdminSessions();
+        const targetSessions = sessions.filter(
+          session => uniqueDateKeys.includes(sessionDateKey(session.startsAtUtcMs)) && session.status !== "canceled",
+        );
+
+        await Promise.all(
+          targetSessions.map(session =>
+            updateSession(session.id, {
+              status: "canceled",
+              cancelReason: input.reason ?? "Fecha bloqueada por administración",
+            }),
+          ),
+        );
+
+        const blockedDates = await blockScheduleDates(uniqueDateKeys, ctx.user.id, input.reason ?? null);
+
+        return {
+          affectedDateCount: uniqueDateKeys.length,
+          canceledSessionCount: targetSessions.length,
+          blockedDateCount: blockedDates.length,
+          dateKeys: uniqueDateKeys,
+        };
       }),
     resolveCancellation: adminProcedure
       .input(

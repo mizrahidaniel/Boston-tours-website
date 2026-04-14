@@ -67,3 +67,9 @@
 - [x] Añadir pruebas automatizadas para elegibilidad, envío y visualización de reseñas verificadas
 - [x] Añadir pruebas automatizadas del router `reviews.create` que validen elegibilidad, rechazo de reservas no pagadas/no finalizadas y creación exitosa de reseñas.
 - [x] Añadir pruebas automatizadas de interfaz o render para la visualización de reseñas verificadas en Home, TourPage y AccountPage.
+- [x] Crear o ajustar una reserva pagada ya realizada para mizrahidaniel0@gmail.com y verificar que la cuenta quede habilitada para probar el sistema de reseñas.
+- [x] Restore persistent admin-page navigation so the public header or an equivalent clear route back to the rest of the site is always available.
+- [x] Fix the admin sidebar so sections such as Resumen, Salidas, and Reservas are interactive and navigate to meaningful views.
+- [x] Redesign admin schedule management so clicking a date reveals only the tours on that date, clicking a tour reveals its individual bookings, and each listed tour can be canceled directly.
+- [x] Add multi-date selection in admin so one or more dates can be marked canceled and blocked from future bookings in a single action.
+- [x] Persistir bloqueos administrativos por fecha para que las fechas canceladas desde el panel no se regeneren por recurrencia ni vuelvan a admitir reservas futuras.

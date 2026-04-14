@@ -60,6 +60,21 @@ export const tourSessions = mysqlTable("tourSessions", {
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
+export const blockedScheduleDates = mysqlTable(
+  "blockedScheduleDates",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    dateKey: varchar("dateKey", { length: 10 }).notNull(),
+    reason: text("reason"),
+    blockedByUserId: int("blockedByUserId").references(() => users.id),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  },
+  table => ({
+    uniqueDateKey: uniqueIndex("blocked_schedule_dates_date_unique").on(table.dateKey),
+  }),
+);
+
 export const bookings = mysqlTable("bookings", {
   id: int("id").autoincrement().primaryKey(),
   publicReference: varchar("publicReference", { length: 64 }).notNull().unique(),
@@ -136,6 +151,9 @@ export type InsertTour = typeof tours.$inferInsert;
 
 export type TourSession = typeof tourSessions.$inferSelect;
 export type InsertTourSession = typeof tourSessions.$inferInsert;
+
+export type BlockedScheduleDate = typeof blockedScheduleDates.$inferSelect;
+export type InsertBlockedScheduleDate = typeof blockedScheduleDates.$inferInsert;
 
 export type Booking = typeof bookings.$inferSelect;
 export type InsertBooking = typeof bookings.$inferInsert;

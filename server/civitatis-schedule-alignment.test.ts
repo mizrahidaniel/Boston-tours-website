@@ -51,26 +51,25 @@ describe("Civitatis schedule alignment", () => {
     expect(toDateList(sessions).slice(0, EXTRACTED_CIVITATIS_DATES.length)).toEqual(EXTRACTED_CIVITATIS_DATES);
   });
 
-  it("does not recreate an admin-cancelled recurring departure during database sync", async () => {
+  it("does not recreate an admin-blocked recurring departure during database sync", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(Date.UTC(2026, 3, 13, 12, 0, 0)));
 
-    const cancelledStartsAtUtcMs = Date.UTC(2026, 3, 14, 19, 0, 0);
     const insertedValues: Array<{ startsAtUtcMs: number }> = [];
+    const existingSessions: Array<{ startsAtUtcMs: number }> = [];
+    const blockedDates = [{ dateKey: "2026-04-14" }];
 
     const db = {
       select() {
         return {
-          from() {
+          from(table: { dateKey?: unknown }) {
+            if ("dateKey" in table) {
+              return blockedDates;
+            }
+
             return {
               where() {
-                return [
-                  {
-                    startsAtUtcMs: cancelledStartsAtUtcMs,
-                    status: "cancelled",
-                    createdByUserId: 99,
-                  },
-                ];
+                return existingSessions;
               },
             };
           },

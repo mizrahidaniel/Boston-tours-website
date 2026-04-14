@@ -1,0 +1,301 @@
+// @vitest-environment jsdom
+import React from "react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const h = React.createElement;
+
+const mockCancelDatesMutateAsync = vi.fn();
+const mockCancelSessionMutateAsync = vi.fn();
+const mockResolveCancellationMutateAsync = vi.fn();
+const mockCreateSessionMutateAsync = vi.fn();
+const mockDashboardRefetch = vi.fn();
+const mockToursRefetch = vi.fn();
+
+const adminDashboardData = {
+  sessions: [
+    {
+      id: 101,
+      tourId: 1,
+      startsAtUtcMs: Date.parse("2026-04-20T14:00:00.000Z"),
+      endsAtUtcMs: Date.parse("2026-04-20T15:30:00.000Z"),
+      maxAttendees: 18,
+      bookedAttendees: 5,
+      status: "scheduled",
+      meetingPointOverride: "MIT Museum",
+      cancelReason: null,
+      priceOverrideCents: null,
+    },
+    {
+      id: 102,
+      tourId: 2,
+      startsAtUtcMs: Date.parse("2026-04-21T16:00:00.000Z"),
+      endsAtUtcMs: Date.parse("2026-04-21T17:30:00.000Z"),
+      maxAttendees: 18,
+      bookedAttendees: 7,
+      status: "scheduled",
+      meetingPointOverride: null,
+      cancelReason: null,
+      priceOverrideCents: null,
+    },
+  ],
+  bookings: [
+    {
+      booking: {
+        id: 5001,
+        publicReference: "BOS-5001",
+        sessionId: 101,
+        attendeeCount: 2,
+        totalPriceCents: 15000,
+        currency: "USD",
+        status: "confirmed",
+        customerName: "Ana Pérez",
+        customerEmail: "ana@example.com",
+        attendeeNotes: "Llega 10 minutos antes",
+        createdAt: new Date("2026-04-01T14:00:00.000Z"),
+        paidAt: new Date("2026-04-01T14:10:00.000Z"),
+      },
+      tour: { id: 1, name: "Visita guiada por el MIT" },
+      session: { id: 101, startsAtUtcMs: Date.parse("2026-04-20T14:00:00.000Z") },
+    },
+  ],
+  cancellations: [
+    {
+      id: 41,
+      bookingId: 5001,
+      requestedByUserId: 7,
+      requestReason: "Cambio de plan",
+      eligibleForRefund: 1,
+      refundStatus: "pending",
+      refundAmountCents: 15000,
+      refundCurrency: "USD",
+      stripeRefundId: null,
+      adminNotes: null,
+      requestedAt: new Date("2026-04-10T14:00:00.000Z"),
+      resolvedAt: null,
+      createdAt: new Date("2026-04-10T14:00:00.000Z"),
+      updatedAt: new Date("2026-04-10T14:00:00.000Z"),
+    },
+  ],
+};
+
+const toursData = [
+  { id: 1, name: "Visita guiada por el MIT", meetingPoint: "Kendall Square" },
+  { id: 2, name: "Visita guiada por Boston", meetingPoint: "Boston Common" },
+];
+
+vi.mock("@/_core/hooks/useAuth", () => ({
+  useAuth: () => ({
+    user: {
+      id: 1,
+      name: "Admin",
+      email: "admin@example.com",
+      role: "admin",
+    },
+  }),
+}));
+
+vi.mock("@/components/DashboardLayout", () => ({
+  __esModule: true,
+  default: ({
+    children,
+    menuItems,
+    headerLinks,
+  }: {
+    children: React.ReactNode;
+    menuItems: Array<{ label: string; path: string }>;
+    headerLinks?: Array<{ label: string; href: string }>;
+  }) =>
+    h(
+      "div",
+      null,
+      h(
+        "header",
+        null,
+        ...(headerLinks ?? []).map(link => h("a", { key: link.href, href: link.href }, link.label)),
+      ),
+      h(
+        "nav",
+        null,
+        ...menuItems.map(item => h("a", { key: `${item.path}-${item.label}`, href: item.path }, item.label)),
+      ),
+      h("main", null, children),
+    ),
+}));
+
+vi.mock("@/components/ui/badge", () => ({
+  Badge: ({ children }: { children: React.ReactNode }) => h("span", null, children),
+}));
+
+vi.mock("@/components/ui/button", () => ({
+  Button: ({ asChild, children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { asChild?: boolean }) => {
+    if (asChild && React.isValidElement(children)) {
+      return React.cloneElement(children, props);
+    }
+    return h("button", props, children);
+  },
+}));
+
+vi.mock("@/components/ui/calendar", () => ({
+  Calendar: ({ mode, onSelect }: { mode?: "single" | "multiple"; onSelect?: (value: unknown) => void }) =>
+    h(
+      "div",
+      null,
+      h(
+        "button",
+        {
+          type: "button",
+          onClick: () => {
+            if (mode === "multiple") {
+              onSelect?.([new Date("2026-04-20T12:00:00.000Z"), new Date("2026-04-21T12:00:00.000Z")]);
+              return;
+            }
+            onSelect?.(new Date("2026-04-20T12:00:00.000Z"));
+          },
+        },
+        mode === "multiple" ? "Seleccionar fechas" : "Seleccionar fecha",
+      ),
+    ),
+}));
+
+vi.mock("@/components/ui/card", () => ({
+  Card: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => h("section", props, children),
+  CardHeader: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => h("div", props, children),
+  CardTitle: ({ children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => h("h2", props, children),
+  CardDescription: ({ children, ...props }: React.HTMLAttributes<HTMLParagraphElement>) => h("p", props, children),
+  CardContent: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => h("div", props, children),
+}));
+
+vi.mock("@/components/ui/input", () => ({
+  Input: (props: React.InputHTMLAttributes<HTMLInputElement>) => h("input", props),
+}));
+
+vi.mock("@/components/ui/label", () => ({
+  Label: ({ children, ...props }: React.LabelHTMLAttributes<HTMLLabelElement>) => h("label", props, children),
+}));
+
+vi.mock("@/components/ui/scroll-area", () => ({
+  ScrollArea: ({ children }: { children: React.ReactNode }) => h("div", null, children),
+}));
+
+vi.mock("@/components/ui/separator", () => ({
+  Separator: () => h("hr"),
+}));
+
+vi.mock("@/components/ui/textarea", () => ({
+  Textarea: (props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) => h("textarea", props),
+}));
+
+vi.mock("@/lib/trpc", () => ({
+  trpc: {
+    admin: {
+      dashboard: {
+        useQuery: () => ({
+          data: adminDashboardData,
+          isLoading: false,
+          error: null,
+          refetch: mockDashboardRefetch,
+        }),
+      },
+      createSession: {
+        useMutation: () => ({
+          isPending: false,
+          mutateAsync: mockCreateSessionMutateAsync,
+        }),
+      },
+      cancelSession: {
+        useMutation: () => ({
+          isPending: false,
+          mutateAsync: mockCancelSessionMutateAsync,
+        }),
+      },
+      cancelDates: {
+        useMutation: () => ({
+          isPending: false,
+          mutateAsync: mockCancelDatesMutateAsync,
+        }),
+      },
+      resolveCancellation: {
+        useMutation: () => ({
+          isPending: false,
+          mutateAsync: mockResolveCancellationMutateAsync,
+        }),
+      },
+    },
+    tours: {
+      list: {
+        useQuery: () => ({
+          data: toursData,
+          isLoading: false,
+          error: null,
+          refetch: mockToursRefetch,
+        }),
+      },
+    },
+  },
+}));
+
+vi.mock("sonner", () => ({
+  toast: {
+    success: vi.fn(),
+    error: vi.fn(),
+    message: vi.fn(),
+  },
+}));
+
+import AdminPage from "../client/src/pages/AdminPage";
+
+describe("AdminPage redesigned workflow", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    globalThis.React = React;
+    mockCancelDatesMutateAsync.mockResolvedValue({
+      affectedDateCount: 2,
+      canceledSessionCount: 2,
+      dateKeys: ["2026-04-20", "2026-04-21"],
+    });
+    mockCancelSessionMutateAsync.mockResolvedValue({ id: 101, status: "canceled" });
+    mockResolveCancellationMutateAsync.mockResolvedValue({ approved: true });
+    mockCreateSessionMutateAsync.mockResolvedValue({ id: 900, startsAtUtcMs: Date.parse("2026-04-22T14:00:00.000Z") });
+  });
+
+  it("passes distinct sidebar destinations and persistent return links to the layout", () => {
+    render(h(AdminPage, { section: "resumen" }));
+
+    expect(screen.getByRole("link", { name: "Ver sitio" }).getAttribute("href")).toBe("/");
+    expect(screen.getByRole("link", { name: "Mi cuenta" }).getAttribute("href")).toBe("/cuenta");
+    expect(screen.getByRole("link", { name: "Resumen" }).getAttribute("href")).toBe("/admin/resumen");
+    expect(screen.getByRole("link", { name: "Salidas" }).getAttribute("href")).toBe("/admin/salidas");
+    expect(screen.getByRole("link", { name: "Reservas" }).getAttribute("href")).toBe("/admin/reservas");
+    expect(screen.getByRole("link", { name: "Cancelaciones" }).getAttribute("href")).toBe("/admin/cancelaciones");
+  });
+
+  it("lets admins select a date, drill into that day's tours and bookings, and cancel multiple dates", async () => {
+    render(h(AdminPage, { section: "salidas" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Seleccionar fecha" }));
+
+    expect(screen.getAllByText("Visita guiada por el MIT").length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("button", { name: /Visita guiada por el MIT/i }));
+
+    expect(screen.getByText("ana@example.com")).not.toBeNull();
+    expect(screen.getByText(/Reserva BOS-5001/i)).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Seleccionar fechas" }));
+    fireEvent.click(screen.getByRole("button", { name: /Cancelar y bloquear fechas seleccionadas/i }));
+
+    expect(mockCancelDatesMutateAsync).toHaveBeenCalledWith({
+      dateKeys: ["2026-04-20", "2026-04-21"],
+      reason: "Bloqueada desde la gestión administrativa por fechas.",
+    });
+  });
+
+  it("renders the dedicated cancellation section instead of reusing the summary view", () => {
+    render(h(AdminPage, { section: "cancelaciones" }));
+
+    expect(screen.getByText("Solicitudes de cancelación")).not.toBeNull();
+    expect(screen.getByText(/Cambio de plan/i)).not.toBeNull();
+    expect(screen.getByRole("button", { name: /Aprobar/i })).not.toBeNull();
+  });
+});

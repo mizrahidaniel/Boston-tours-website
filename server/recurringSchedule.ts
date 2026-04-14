@@ -37,22 +37,34 @@ type BuildRecurringSessionsOptions = {
   template: WeeklyRecurringTemplate;
   nowMs?: number;
   lookaheadDays?: number;
+  blockedDateKeys?: string[];
 };
 
 type BuildMissingRecurringSessionsOptions = BuildRecurringSessionsOptions & {
   existingStartsAtUtcMs: number[];
 };
 
+export function toScheduleDateKey(startsAtUtcMs: number) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(startsAtUtcMs));
+}
+
 export function buildRecurringSessions({
   tourId,
   template,
   nowMs = Date.now(),
   lookaheadDays = DEFAULT_RECURRING_LOOKAHEAD_DAYS,
+  blockedDateKeys = [],
 }: BuildRecurringSessionsOptions): InsertTourSession[] {
   const firstDay = new Date(nowMs);
   firstDay.setUTCHours(0, 0, 0, 0);
 
   const sessions: InsertTourSession[] = [];
+  const blockedDateKeySet = new Set(blockedDateKeys);
 
   for (let dayOffset = 0; dayOffset <= lookaheadDays; dayOffset += 1) {
     const day = new Date(firstDay.getTime() + dayOffset * DAY_MS);
@@ -63,6 +75,10 @@ export function buildRecurringSessions({
     day.setUTCHours(template.startsAtUtcHour, template.startsAtUtcMinute, 0, 0);
     const startsAtUtcMs = day.getTime();
     if (startsAtUtcMs <= nowMs) {
+      continue;
+    }
+
+    if (blockedDateKeySet.has(toScheduleDateKey(startsAtUtcMs))) {
       continue;
     }
 

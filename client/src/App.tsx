@@ -24,11 +24,11 @@ function AppSeoManager() {
       return;
     }
 
-    if (location === "/admin") {
+    if (location === "/admin" || location.startsWith("/admin/")) {
       applyNoIndexSeo(
         "Administración | Boston Urban Tours",
         "Área de administración privada para gestionar salidas, reservas y operaciones de Boston Urban Tours.",
-        "/admin",
+        location,
       );
       return;
     }
@@ -50,15 +50,14 @@ function Router() {
     <>
       <AppSeoManager />
       <Switch>
-      <Route path="/" component={Home} />
-      <Route path="/tour/:slug">
-        {params => <TourPage slug={params.slug} />}
-      </Route>
-      <Route path="/cuenta" component={AccountPage} />
-      <Route path="/admin" component={AdminPage} />
-      <Route path="/404" component={NotFound} />
-      <Route component={NotFound} />
-    </Switch>
+        <Route path="/" component={Home} />
+        <Route path="/tour/:slug">{params => <TourPage slug={params.slug} />}</Route>
+        <Route path="/cuenta" component={AccountPage} />
+        <Route path="/admin/:section">{params => <AdminPage section={params.section} />}</Route>
+        <Route path="/admin">{() => <AdminPage />}</Route>
+        <Route path="/404" component={NotFound} />
+        <Route component={NotFound} />
+      </Switch>
     </>
   );
 }

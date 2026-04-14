@@ -1,6 +1,23 @@
-import { describe, expect, it } from "vitest";
-import { appRouter } from "./routers";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { TrpcContext } from "./_core/context";
+
+const adminDbMocks = vi.hoisted(() => ({
+  blockScheduleDates: vi.fn(),
+  createSession: vi.fn(),
+  isScheduleDateBlocked: vi.fn(),
+  listAdminSessions: vi.fn(),
+  updateSession: vi.fn(),
+}));
+
+vi.mock("./db", async () => {
+  const actual = await vi.importActual<typeof import("./db")>("./db");
+  return {
+    ...actual,
+    ...adminDbMocks,
+  };
+});
+
+import { appRouter } from "./routers";
 
 type AuthenticatedUser = NonNullable<TrpcContext["user"]>;
 
@@ -29,11 +46,121 @@ function createContext(role: AuthenticatedUser["role"]): TrpcContext {
 }
 
 describe("admin router permissions", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    adminDbMocks.blockScheduleDates.mockResolvedValue([]);
+    adminDbMocks.createSession.mockResolvedValue({ id: 900 });
+    adminDbMocks.isScheduleDateBlocked.mockResolvedValue(false);
+  });
+
   it("rejects dashboard access for non-admin users", async () => {
     const caller = appRouter.createCaller(createContext("user"));
 
     await expect(caller.admin.dashboard()).rejects.toMatchObject({
       code: "FORBIDDEN",
     });
+  });
+
+  it("cancels every active session that belongs to the selected dates and persists those dates as blocked", async () => {
+    const caller = appRouter.createCaller(createContext("admin"));
+
+    adminDbMocks.listAdminSessions.mockResolvedValue([
+      {
+        id: 101,
+        tourId: 1,
+        startsAtUtcMs: Date.parse("2026-04-20T14:00:00.000Z"),
+        endsAtUtcMs: Date.parse("2026-04-20T15:30:00.000Z"),
+        maxAttendees: 18,
+        bookedAttendees: 6,
+        status: "scheduled",
+        cancelReason: null,
+      },
+      {
+        id: 102,
+        tourId: 2,
+        startsAtUtcMs: Date.parse("2026-04-21T16:00:00.000Z"),
+        endsAtUtcMs: Date.parse("2026-04-21T17:30:00.000Z"),
+        maxAttendees: 18,
+        bookedAttendees: 9,
+        status: "sold_out",
+        cancelReason: null,
+      },
+      {
+        id: 103,
+        tourId: 2,
+        startsAtUtcMs: Date.parse("2026-04-21T19:00:00.000Z"),
+        endsAtUtcMs: Date.parse("2026-04-21T20:30:00.000Z"),
+        maxAttendees: 18,
+        bookedAttendees: 0,
+        status: "canceled",
+        cancelReason: "Ya cancelada",
+      },
+      {
+        id: 104,
+        tourId: 3,
+        startsAtUtcMs: Date.parse("2026-04-22T14:00:00.000Z"),
+        endsAtUtcMs: Date.parse("2026-04-22T15:30:00.000Z"),
+        maxAttendees: 18,
+        bookedAttendees: 2,
+        status: "scheduled",
+        cancelReason: null,
+      },
+    ]);
+
+    adminDbMocks.updateSession.mockImplementation(async (sessionId: number, values: Record<string, unknown>) => ({
+      id: sessionId,
+      ...values,
+    }));
+    adminDbMocks.blockScheduleDates.mockResolvedValue([
+      { id: 1, dateKey: "2026-04-20" },
+      { id: 2, dateKey: "2026-04-21" },
+    ]);
+
+    const result = await caller.admin.cancelDates({
+      dateKeys: ["2026-04-20", "2026-04-21", "2026-04-21"],
+      reason: "Bloqueadas por mantenimiento operativo.",
+    });
+
+    expect(adminDbMocks.updateSession).toHaveBeenCalledTimes(2);
+    expect(adminDbMocks.updateSession).toHaveBeenNthCalledWith(1, 101, {
+      status: "canceled",
+      cancelReason: "Bloqueadas por mantenimiento operativo.",
+    });
+    expect(adminDbMocks.updateSession).toHaveBeenNthCalledWith(2, 102, {
+      status: "canceled",
+      cancelReason: "Bloqueadas por mantenimiento operativo.",
+    });
+    expect(adminDbMocks.blockScheduleDates).toHaveBeenCalledWith(
+      ["2026-04-20", "2026-04-21"],
+      7,
+      "Bloqueadas por mantenimiento operativo.",
+    );
+    expect(result).toEqual({
+      affectedDateCount: 2,
+      canceledSessionCount: 2,
+      blockedDateCount: 2,
+      dateKeys: ["2026-04-20", "2026-04-21"],
+    });
+  });
+
+  it("rejects manual session creation on an administratively blocked date", async () => {
+    const caller = appRouter.createCaller(createContext("admin"));
+    adminDbMocks.isScheduleDateBlocked.mockResolvedValue(true);
+
+    await expect(
+      caller.admin.createSession({
+        tourId: 1,
+        startsAtUtcMs: Date.parse("2026-04-20T14:00:00.000Z"),
+        endsAtUtcMs: Date.parse("2026-04-20T15:30:00.000Z"),
+        maxAttendees: 18,
+        priceOverrideCents: null,
+        meetingPointOverride: null,
+      }),
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "La fecha seleccionada está bloqueada por administración y no admite nuevas reservas.",
+    });
+
+    expect(adminDbMocks.createSession).not.toHaveBeenCalled();
   });
 });

@@ -22,7 +22,7 @@ import {
 import { getLoginUrl } from "@/const";
 import { useIsMobile } from "@/hooks/useMobile";
 import { LogOut, PanelLeft, type LucideIcon } from "lucide-react";
-import { CSSProperties, useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from "./DashboardLayoutSkeleton";
 import { Button } from "./ui/button";
@@ -33,6 +33,11 @@ export type DashboardMenuItem = {
   path: string;
 };
 
+export type DashboardHeaderLink = {
+  href: string;
+  label: string;
+};
+
 const SIDEBAR_WIDTH_KEY = "sidebar-width";
 const DEFAULT_WIDTH = 280;
 const MIN_WIDTH = 220;
@@ -41,12 +46,14 @@ const MAX_WIDTH = 480;
 export default function DashboardLayout({
   children,
   menuItems,
+  headerLinks = [],
   title = "Panel",
   loginTitle = "Inicia sesión para continuar",
   loginDescription = "Esta sección requiere autenticación.",
 }: {
   children: React.ReactNode;
   menuItems: DashboardMenuItem[];
+  headerLinks?: DashboardHeaderLink[];
   title?: string;
   loginTitle?: string;
   loginDescription?: string;
@@ -88,11 +95,10 @@ export default function DashboardLayout({
   }
 
   return (
-    <SidebarProvider
-      style={{ "--sidebar-width": `${sidebarWidth}px` } as CSSProperties}
-    >
+    <SidebarProvider style={{ "--sidebar-width": `${sidebarWidth}px` } as CSSProperties}>
       <DashboardLayoutContent
         menuItems={menuItems}
+        headerLinks={headerLinks}
         title={title}
         setSidebarWidth={setSidebarWidth}
       >
@@ -105,6 +111,7 @@ export default function DashboardLayout({
 type DashboardLayoutContentProps = {
   children: React.ReactNode;
   menuItems: DashboardMenuItem[];
+  headerLinks: DashboardHeaderLink[];
   title: string;
   setSidebarWidth: (width: number) => void;
 };
@@ -112,6 +119,7 @@ type DashboardLayoutContentProps = {
 function DashboardLayoutContent({
   children,
   menuItems,
+  headerLinks,
   title,
   setSidebarWidth,
 }: DashboardLayoutContentProps) {
@@ -129,10 +137,10 @@ function DashboardLayoutContent({
   }, [isCollapsed]);
 
   useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
+    const handleMouseMove = (event: MouseEvent) => {
       if (!isResizing) return;
       const sidebarLeft = sidebarRef.current?.getBoundingClientRect().left ?? 0;
-      const newWidth = e.clientX - sidebarLeft;
+      const newWidth = event.clientX - sidebarLeft;
       if (newWidth >= MIN_WIDTH && newWidth <= MAX_WIDTH) {
         setSidebarWidth(newWidth);
       }
@@ -175,7 +183,7 @@ function DashboardLayoutContent({
           <SidebarContent className="gap-0">
             <SidebarMenu className="px-2 py-3">
               {menuItems.map(item => {
-                const isActive = location.startsWith(item.path);
+                const isActive = location === item.path || location.startsWith(`${item.path}/`);
                 return (
                   <SidebarMenuItem key={item.path}>
                     <SidebarMenuButton
@@ -228,14 +236,24 @@ function DashboardLayoutContent({
       </div>
 
       <SidebarInset>
-        {isMobile && (
-          <div className="sticky top-0 z-40 flex h-14 items-center justify-between border-b bg-background/95 px-2 backdrop-blur supports-[backdrop-filter]:backdrop-blur">
-            <div className="flex items-center gap-2">
-              <SidebarTrigger className="h-9 w-9 rounded-lg bg-background" />
-              <span className="tracking-tight text-foreground">{activeMenuItem?.label ?? title}</span>
+        <div className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:backdrop-blur">
+          <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 px-4 py-2 md:px-6">
+            <div className="flex items-center gap-3">
+              {isMobile ? <SidebarTrigger className="h-9 w-9 rounded-lg bg-background" /> : null}
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Panel</p>
+                <p className="text-sm font-medium text-foreground">{activeMenuItem?.label ?? title}</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {headerLinks.map(link => (
+                <Button key={link.href} asChild size="sm" variant={location === link.href ? "default" : "outline"}>
+                  <a href={link.href}>{link.label}</a>
+                </Button>
+              ))}
             </div>
           </div>
-        )}
+        </div>
         <main className="flex-1 p-4 md:p-6">{children}</main>
       </SidebarInset>
     </>

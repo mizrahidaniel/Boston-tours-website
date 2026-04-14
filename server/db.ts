@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import {
+  blockedScheduleDates,
   bookingCancellations,
   bookings,
   InsertBooking,
@@ -205,11 +206,13 @@ export async function syncRecurringSessionsForTour(db: NonNullable<Awaited<Retur
   }
 
   const existingSessions = await db.select().from(tourSessions).where(eq(tourSessions.tourId, tourId));
+  const blockedDateKeys = (await db.select().from(blockedScheduleDates)).map((entry) => entry.dateKey);
   const missingSessions = buildMissingRecurringSessions({
     tourId,
     template,
     existingStartsAtUtcMs: existingSessions.map((session) => session.startsAtUtcMs),
     lookaheadDays: DEFAULT_RECURRING_LOOKAHEAD_DAYS,
+    blockedDateKeys,
   });
 
   for (const session of missingSessions) {
@@ -373,6 +376,41 @@ export async function listAdminSessions() {
   const db = await getDb();
   if (!db) return [];
   return db.select().from(tourSessions).orderBy(asc(tourSessions.startsAtUtcMs));
+}
+
+export async function listBlockedScheduleDates() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(blockedScheduleDates).orderBy(asc(blockedScheduleDates.dateKey));
+}
+
+export async function blockScheduleDates(dateKeys: string[], blockedByUserId?: number | null, reason?: string | null) {
+  const db = await getDb();
+  if (!db || dateKeys.length === 0) return [];
+
+  const uniqueDateKeys = Array.from(new Set(dateKeys));
+  const existing = await db.select().from(blockedScheduleDates).where(inArray(blockedScheduleDates.dateKey, uniqueDateKeys));
+  const existingKeySet = new Set(existing.map((entry) => entry.dateKey));
+  const missingValues = uniqueDateKeys
+    .filter((dateKey) => !existingKeySet.has(dateKey))
+    .map((dateKey) => ({
+      dateKey,
+      reason: reason ?? null,
+      blockedByUserId: blockedByUserId ?? null,
+    }));
+
+  if (missingValues.length > 0) {
+    await db.insert(blockedScheduleDates).values(missingValues);
+  }
+
+  return db.select().from(blockedScheduleDates).where(inArray(blockedScheduleDates.dateKey, uniqueDateKeys));
+}
+
+export async function isScheduleDateBlocked(dateKey: string) {
+  const db = await getDb();
+  if (!db) return false;
+  const result = await db.select().from(blockedScheduleDates).where(eq(blockedScheduleDates.dateKey, dateKey)).limit(1);
+  return result.length > 0;
 }
 
 export async function createSession(input: InsertTourSession) {
