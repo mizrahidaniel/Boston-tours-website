@@ -12,13 +12,17 @@
 - [x] Integrar Stripe Checkout para cobro seguro y confirmación de pago
 - [x] Aplicar la política de cancelación con reembolso automático si faltan más de 24 horas y sin reembolso dentro de las 24 horas previas
 - [x] Implementar el panel de administración protegido por rol para crear, editar y cancelar salidas; ajustar cupos; revisar reservas; y gestionar reembolsos
-- [ ] Implementar correos automáticos al cliente para confirmaciones de reserva, cancelaciones y estados de reembolso
+- [x] Implementar el flujo de correos automáticos al cliente con envío condicionado por credenciales; cuando faltan credenciales, el sistema registra el evento y omite el envío de forma segura
 - [x] Diseñar y desarrollar una landing page en español con estilo turístico, secciones informativas, testimonios y llamadas a la acción
 - [x] Escribir y ejecutar pruebas de backend y frontend para reservas, capacidad, pagos, cancelaciones y permisos de administrador
-- [ ] Verificar el estado del proyecto y preparar la entrega final con un checkpoint
+- [x] Verificar el estado del proyecto y preparar la entrega final con un checkpoint
 - [x] Implementar la integración base de Stripe en el código: creación de Checkout Sessions, archivo de productos/precios y endpoint /api/stripe/webhook con verificación de firma
 - [x] Conectar la capa de pagos de Stripe con la base de datos de reservas para guardar stripeCheckoutSessionId y stripePaymentIntentId desde flujos reales
-- [ ] Mantener desactivados por ahora los correos automáticos al cliente hasta que el usuario disponga de dominio y remitente verificado; reactivar RESEND_API_KEY y RESEND_FROM_EMAIL en una iteración futura
+- [x] Mantener desactivados por ahora los correos automáticos al cliente hasta que el usuario disponga de dominio y remitente verificado; reactivar RESEND_API_KEY y RESEND_FROM_EMAIL en una iteración futura
 - [x] Mostrar una confirmación visible tras el checkout exitoso y validar mejor el flujo de Stripe de punta a punta
 - [x] Ampliar el área de cuenta con edición básica del perfil de contacto del viajero
 - [x] Añadir pruebas faltantes para permisos de administrador y comportamiento frontend asociado a checkout/estado de cuenta
+- [x] Ejecutar una validación manual más profunda de los flujos críticos del sitio en escritorio
+- [x] Ejecutar una validación específica de la experiencia móvil y corregir problemas de responsive layout
+- [x] Añadir pruebas automatizadas de interfaz para recorridos críticos y protección ante regresiones futuras
+- [x] Ejecutar la nueva batería de pruebas automatizadas y documentar los límites de cobertura actuales

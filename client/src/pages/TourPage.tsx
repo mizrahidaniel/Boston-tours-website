@@ -1,4 +1,5 @@
 import { useAuth } from "@/_core/hooks/useAuth";
+import PublicSiteHeader from "@/components/PublicSiteHeader";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
@@ -90,16 +91,13 @@ export default function TourPage({ slug }: { slug: string }) {
 
   return (
     <div className="min-h-screen bg-[linear-gradient(180deg,#f7efe4_0%,#fffdf9_45%,#f4f7fb_100%)] text-foreground">
-      <header className="border-b border-black/5 bg-white/80 backdrop-blur">
-        <div className="container flex h-16 items-center justify-between gap-4">
-          <a href="/" className="text-sm font-semibold tracking-[0.24em] text-slate-700">TOURS EN BOSTON</a>
-          <div className="flex items-center gap-3">
-            <a href="/" className="text-sm text-muted-foreground hover:text-foreground">Inicio</a>
-            <a href="/cuenta" className="text-sm text-muted-foreground hover:text-foreground">Mi cuenta</a>
-            {user?.role === "admin" ? <a href="/admin" className="text-sm text-muted-foreground hover:text-foreground">Admin</a> : null}
-          </div>
-        </div>
-      </header>
+      <PublicSiteHeader
+        links={[
+          { href: "/", label: "Inicio" },
+          { href: "/cuenta", label: "Mi cuenta" },
+        ]}
+        adminHref={user?.role === "admin" ? "/admin" : null}
+      />
 
       <main className="container py-8 md:py-12">
         <a href="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
@@ -220,8 +218,9 @@ export default function TourPage({ slug }: { slug: string }) {
 
             <div className="mt-6 space-y-4 rounded-[1.5rem] bg-slate-50 p-4">
               <div>
-                <label className="text-sm font-medium text-slate-700">Número de asistentes</label>
+                <label htmlFor="attendeeCount" className="text-sm font-medium text-slate-700">Número de asistentes</label>
                 <input
+                  id="attendeeCount"
                   type="number"
                   min={1}
                   max={10}
@@ -231,8 +230,9 @@ export default function TourPage({ slug }: { slug: string }) {
                 />
               </div>
               <div>
-                <label className="text-sm font-medium text-slate-700">Nombre para la reserva</label>
+                <label htmlFor="customerName" className="text-sm font-medium text-slate-700">Nombre para la reserva</label>
                 <input
+                  id="customerName"
                   value={customerName}
                   onChange={event => setCustomerName(event.target.value)}
                   placeholder={user?.name ?? "Nombre y apellidos"}
@@ -240,8 +240,9 @@ export default function TourPage({ slug }: { slug: string }) {
                 />
               </div>
               <div>
-                <label className="text-sm font-medium text-slate-700">Correo de contacto</label>
+                <label htmlFor="customerEmail" className="text-sm font-medium text-slate-700">Correo de contacto</label>
                 <input
+                  id="customerEmail"
                   type="email"
                   value={customerEmail}
                   onChange={event => setCustomerEmail(event.target.value)}
@@ -250,8 +251,9 @@ export default function TourPage({ slug }: { slug: string }) {
                 />
               </div>
               <div>
-                <label className="text-sm font-medium text-slate-700">Notas opcionales</label>
+                <label htmlFor="attendeeNotes" className="text-sm font-medium text-slate-700">Notas opcionales</label>
                 <textarea
+                  id="attendeeNotes"
                   value={attendeeNotes}
                   onChange={event => setAttendeeNotes(event.target.value)}
                   rows={3}

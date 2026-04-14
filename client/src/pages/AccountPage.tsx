@@ -1,4 +1,5 @@
 import { useAuth } from "@/_core/hooks/useAuth";
+import PublicSiteHeader from "@/components/PublicSiteHeader";
 import { Button } from "@/components/ui/button";
 import { canSaveContactProfile, getCheckoutState } from "@/lib/accountUi";
 import { trpc } from "@/lib/trpc";
@@ -80,15 +81,13 @@ export default function AccountPage() {
 
   return (
     <div className="min-h-screen bg-[linear-gradient(180deg,#eff6ff_0%,#fffdf7_42%,#ffffff_100%)] text-foreground">
-      <header className="border-b border-black/5 bg-white/80 backdrop-blur">
-        <div className="container flex h-16 items-center justify-between gap-4">
-          <a href="/" className="text-sm font-semibold tracking-[0.24em] text-slate-700">TOURS EN BOSTON</a>
-          <div className="flex items-center gap-3">
-            <a href="/" className="text-sm text-muted-foreground hover:text-foreground">Inicio</a>
-            {user?.role === "admin" ? <a href="/admin" className="text-sm text-muted-foreground hover:text-foreground">Admin</a> : null}
-          </div>
-        </div>
-      </header>
+      <PublicSiteHeader
+        links={[
+          { href: "/", label: "Inicio" },
+          { href: "/cuenta", label: "Mi cuenta" },
+        ]}
+        adminHref={user?.role === "admin" ? "/admin" : null}
+      />
 
       <main className="container py-10">
         <section className="grid gap-6 rounded-[2rem] border border-white/60 bg-white/90 p-8 shadow-[0_24px_70px_rgba(15,23,42,0.08)] lg:grid-cols-[1.2fr_0.8fr]">

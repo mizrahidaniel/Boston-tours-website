@@ -1,4 +1,5 @@
 import { useAuth } from "@/_core/hooks/useAuth";
+import PublicSiteHeader from "@/components/PublicSiteHeader";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import {
@@ -65,20 +66,15 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-[linear-gradient(180deg,#fbf2e6_0%,#fffdf9_26%,#f3f8fc_100%)] text-foreground">
-      <header className="sticky top-0 z-40 border-b border-black/5 bg-white/80 backdrop-blur">
-        <div className="container flex h-16 items-center justify-between gap-4">
-          <div>
-            <a href="/" className="text-sm font-semibold tracking-[0.28em] text-slate-700">TOURS EN BOSTON</a>
-          </div>
-          <nav className="hidden items-center gap-6 md:flex">
-            <a href="#tours" className="text-sm text-muted-foreground hover:text-foreground">Tours</a>
-            <a href="#como-funciona" className="text-sm text-muted-foreground hover:text-foreground">Cómo funciona</a>
-            <a href="#opiniones" className="text-sm text-muted-foreground hover:text-foreground">Opiniones</a>
-            <a href="/cuenta" className="text-sm text-muted-foreground hover:text-foreground">Mi cuenta</a>
-            {user?.role === "admin" ? <a href="/admin" className="text-sm text-muted-foreground hover:text-foreground">Admin</a> : null}
-          </nav>
-        </div>
-      </header>
+      <PublicSiteHeader
+        links={[
+          { href: "#tours", label: "Tours" },
+          { href: "#como-funciona", label: "Cómo funciona" },
+          { href: "#opiniones", label: "Opiniones" },
+          { href: "/cuenta", label: "Mi cuenta" },
+        ]}
+        adminHref={user?.role === "admin" ? "/admin" : null}
+      />
 
       <main>
         <section className="relative overflow-hidden pb-16 pt-12 md:pb-24 md:pt-18">
