@@ -213,7 +213,7 @@ describe("verified reviews UI", () => {
                     status: "confirmed",
                     publicReference: "BOS-51",
                     attendeeCount: 2,
-                    totalPriceCents: 7800,
+                    totalPriceCents: 50,
                     currency: "USD",
                   },
                   session: {
@@ -299,5 +299,17 @@ describe("verified reviews UI", () => {
     expect(screen.getByText(/Ya puedes valorar esta experiencia/i)).not.toBeNull();
     expect(screen.getByRole("button", { name: /Escribir reseña/i })).not.toBeNull();
     expect(screen.getByText(/Tu reseña ya está publicada/i)).not.toBeNull();
+    const discountedTotalLabel = new Intl.NumberFormat("es-ES", {
+      style: "currency",
+      currency: "USD",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(0.5);
+
+    expect(
+      screen.getByText((_, element) =>
+        element?.tagName === "P" && (element.textContent ?? "") === discountedTotalLabel,
+      ),
+    ).not.toBeNull();
   });
 });

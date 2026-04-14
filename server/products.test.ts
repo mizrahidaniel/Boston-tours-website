@@ -22,7 +22,7 @@ describe("products helpers", () => {
     expect(getSessionUnitAmount(tour as never, session as never)).toBe(7500);
   });
 
-  it("builds adult, kid, and baby Stripe line items with Spanish tour context", () => {
+  it("builds adult, kid, and baby Stripe line items with Spanish tour context without broken summary images", () => {
     const result = buildCheckoutLineItems({
       tour: tour as never,
       session: session as never,
@@ -40,13 +40,13 @@ describe("products helpers", () => {
         unit_amount: 7500,
         product_data: {
           name: `${tour.name} · Adulto`,
-          images: [tour.heroImageUrl],
           metadata: {
             tour_slug: tour.slug,
           },
         },
       },
     });
+    expect(result[0].price_data.product_data).not.toHaveProperty("images");
     expect(result[1]).toMatchObject({
       quantity: 1,
       price_data: {
@@ -56,6 +56,7 @@ describe("products helpers", () => {
         },
       },
     });
+    expect(result[1].price_data.product_data).not.toHaveProperty("images");
     expect(result[2]).toMatchObject({
       quantity: 1,
       price_data: {
@@ -65,6 +66,7 @@ describe("products helpers", () => {
         },
       },
     });
+    expect(result[2].price_data.product_data).not.toHaveProperty("images");
     expect(result[0].price_data.product_data.description).toContain("MIT");
   });
 

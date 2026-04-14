@@ -38,8 +38,13 @@ export async function handleStripeWebhook(req: Request, res: Response) {
     const booking = await getBookingByCheckoutSessionId(checkoutSession.id);
 
     if (booking && booking.status === "pending_payment") {
+      const confirmedTotalPriceCents = typeof checkoutSession.amount_total === "number"
+        ? checkoutSession.amount_total
+        : booking.totalPriceCents;
+
       await updateBooking(booking.id, {
         status: "confirmed",
+        totalPriceCents: confirmedTotalPriceCents,
         stripePaymentIntentId:
           typeof checkoutSession.payment_intent === "string"
             ? checkoutSession.payment_intent
@@ -47,32 +52,43 @@ export async function handleStripeWebhook(req: Request, res: Response) {
         paidAt: new Date(),
       });
 
+      const confirmedBooking = {
+        ...booking,
+        totalPriceCents: confirmedTotalPriceCents,
+        stripePaymentIntentId:
+          typeof checkoutSession.payment_intent === "string"
+            ? checkoutSession.payment_intent
+            : booking.stripePaymentIntentId,
+        paidAt: new Date(),
+        status: "confirmed" as const,
+      };
+
       const [tour, session, user] = await Promise.all([
         getTourById(booking.tourId),
         getSessionById(booking.sessionId),
         getUserById(booking.userId),
       ]);
 
-      if (tour && session && booking.customerEmail && user) {
+      if (tour && session && confirmedBooking.customerEmail && user) {
         await sendCustomerEmail({
-          bookingId: booking.id,
-          userId: booking.userId,
-          recipient: booking.customerEmail,
+          bookingId: confirmedBooking.id,
+          userId: confirmedBooking.userId,
+          recipient: confirmedBooking.customerEmail,
           subject: `Reserva confirmada: ${tour.name}`,
           eventType: "booking_confirmed",
           html: buildBookingConfirmationEmailHtml({
-            customerName: booking.customerName || user.name || "viajero",
-            publicReference: booking.publicReference,
+            customerName: confirmedBooking.customerName || user.name || "viajero",
+            publicReference: confirmedBooking.publicReference,
             tourName: tour.name,
             startsAtUtcMs: session.startsAtUtcMs,
-            attendeeCount: booking.attendeeCount,
-            adults: booking.adults,
-            kids: booking.kids,
-            babies: booking.babies,
-            totalPriceCents: booking.totalPriceCents,
+            attendeeCount: confirmedBooking.attendeeCount,
+            adults: confirmedBooking.adults,
+            kids: confirmedBooking.kids,
+            babies: confirmedBooking.babies,
+            totalPriceCents: confirmedBooking.totalPriceCents,
             meetingPoint: session.meetingPointOverride || tour.meetingPoint,
-            customerPhone: booking.customerPhone,
-            attendeeNotes: booking.attendeeNotes,
+            customerPhone: confirmedBooking.customerPhone,
+            attendeeNotes: confirmedBooking.attendeeNotes,
           }),
         });
       }
@@ -80,19 +96,19 @@ export async function handleStripeWebhook(req: Request, res: Response) {
       const partyLabel = formatBookingPartyLabel(
         normalizeBookingParty(
           {
-            adults: booking.adults,
-            kids: booking.kids,
-            babies: booking.babies,
+            adults: confirmedBooking.adults,
+            kids: confirmedBooking.kids,
+            babies: confirmedBooking.babies,
           },
-          booking.attendeeCount,
+          confirmedBooking.attendeeCount,
         ),
       );
 
       await notifyOwnerAboutBooking(
         `Nueva reserva confirmada: ${tour?.name ?? "Tour"}`,
-        `Se confirmó la reserva ${booking.publicReference} para ${partyLabel}.`,
-        booking.id,
-        booking.userId,
+        `Se confirmó la reserva ${confirmedBooking.publicReference} para ${partyLabel}.`,
+        confirmedBooking.id,
+        confirmedBooking.userId,
       );
     }
   }

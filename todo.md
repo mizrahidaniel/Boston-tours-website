@@ -105,3 +105,6 @@
 - [x] Añadir cobertura de regresión para recrear el cliente de Stripe o limpiar el ID almacenado cuando Stripe responda que el customer no existe en modo live.
 - [x] Corregir el error de Stripe que rechaza `ui_mode: embedded` y actualizar el checkout al nuevo modo embebido admitido.
 - [x] Añadir o actualizar pruebas de regresión para cubrir la nueva configuración de `ui_mode` en el flujo de pago en vivo.
+- [x] Corregir el icono de signo de interrogación o marcador roto que aparece en el detalle visual del pago dentro de la experiencia de checkout/cuenta.
+- [x] Hacer que la página `Mi cuenta` muestre el importe realmente pagado tras cupones o descuentos, en lugar del precio base del producto.
+- [x] Añadir o actualizar pruebas de regresión para el resumen de pago con descuentos reales y para la representación visual corregida del detalle del método de pago.

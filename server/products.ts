@@ -28,7 +28,6 @@ export function buildCheckoutLineItems({
 
   const baseProductData = {
     description: `${tour.shortDescription} · ${sessionDate}`,
-    images: [tour.heroImageUrl],
     metadata: {
       tour_slug: tour.slug,
     },

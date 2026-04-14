@@ -10,10 +10,13 @@ import { toast } from "sonner";
 import { formatBookingPartyLabel } from "../../../shared/booking";
 
 function formatPrice(cents: number, currency: string) {
+  const hasCents = cents % 100 !== 0;
+
   return new Intl.NumberFormat("es-ES", {
     style: "currency",
     currency,
-    maximumFractionDigits: 0,
+    minimumFractionDigits: hasCents ? 2 : 0,
+    maximumFractionDigits: hasCents ? 2 : 0,
   }).format(cents / 100);
 }
 
