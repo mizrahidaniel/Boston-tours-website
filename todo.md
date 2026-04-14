@@ -58,3 +58,6 @@
 - [x] Corregir el SEO de la portada para que el inicio detecte palabras clave relevantes del negocio
 - [x] Ajustar el título de la portada para que tenga entre 30 y 60 caracteres y se establezca desde el código con document.title
 - [x] Validar el cambio de SEO de la portada y guardar un nuevo checkpoint
+- [x] Añadir metadatos SEO específicos por ruta para la portada y las páginas de detalle de cada tour
+- [x] Completar la optimización SEO esencial restante, incluyendo señales meta y sociales necesarias para compartir y rastrear mejor el sitio
+- [x] Añadir pruebas automatizadas para la lógica SEO por ruta y validar el resultado antes del siguiente checkpoint

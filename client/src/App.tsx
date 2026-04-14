@@ -1,7 +1,9 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { applyNoIndexSeo } from "@/lib/homeSeo";
 import NotFound from "@/pages/NotFound";
-import { Route, Switch } from "wouter";
+import { useEffect } from "react";
+import { Route, Switch, useLocation } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import AdminPage from "./pages/AdminPage";
@@ -9,9 +11,45 @@ import AccountPage from "./pages/AccountPage";
 import Home from "./pages/Home";
 import TourPage from "./pages/TourPage";
 
+function AppSeoManager() {
+  const [location] = useLocation();
+
+  useEffect(() => {
+    if (location === "/cuenta") {
+      applyNoIndexSeo(
+        "Mi cuenta | Boston Urban Tours",
+        "Área privada para gestionar reservas, pagos y solicitudes de cancelación en Boston Urban Tours.",
+        "/cuenta",
+      );
+      return;
+    }
+
+    if (location === "/admin") {
+      applyNoIndexSeo(
+        "Administración | Boston Urban Tours",
+        "Área de administración privada para gestionar salidas, reservas y operaciones de Boston Urban Tours.",
+        "/admin",
+      );
+      return;
+    }
+
+    if (location !== "/" && !location.startsWith("/tour/")) {
+      applyNoIndexSeo(
+        "Página no encontrada | Boston Urban Tours",
+        "La página solicitada no está disponible en Boston Urban Tours.",
+        location,
+      );
+    }
+  }, [location]);
+
+  return null;
+}
+
 function Router() {
   return (
-    <Switch>
+    <>
+      <AppSeoManager />
+      <Switch>
       <Route path="/" component={Home} />
       <Route path="/tour/:slug">
         {params => <TourPage slug={params.slug} />}
@@ -21,6 +59,7 @@ function Router() {
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>
+    </>
   );
 }
 

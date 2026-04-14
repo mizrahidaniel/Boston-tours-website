@@ -16,7 +16,7 @@ describe("Boston Urban Tours branding", () => {
 
     expect(brand).toContain('export const BRAND_NAME = "Boston Urban Tours";');
     expect(brand).toContain('export const BRAND_NAME_UPPER = "BOSTON URBAN TOURS";');
-    expect(html).toContain("<title>Boston Urban Tours</title>");
+    expect(html).toContain("<title>Tours en Boston en español | Boston Urban Tours</title>");
     expect(header).toContain('BRAND_NAME_UPPER');
     expect(header).not.toContain("TOURS EN BOSTON");
   });

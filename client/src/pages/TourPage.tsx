@@ -3,6 +3,7 @@ import PublicSiteHeader from "@/components/PublicSiteHeader";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
+import { applyTourSeo } from "@/lib/homeSeo";
 import { shouldAutoScrollToReservation, syncReservationHash } from "@/lib/reservationResume";
 import { getLoginUrl } from "@/const";
 import { ArrowLeft, CalendarDays, Clock3, Loader2, MapPin, Users } from "lucide-react";
@@ -77,6 +78,21 @@ export default function TourPage({ slug }: { slug: string }) {
   const { user, isAuthenticated } = useAuth();
   const { data: tour, isLoading } = trpc.tours.bySlug.useQuery({ slug });
   const createCheckout = trpc.bookings.createCheckout.useMutation();
+
+  useEffect(() => {
+    if (!tour) {
+      return;
+    }
+
+    applyTourSeo({
+      slug: tour.slug,
+      name: tour.name,
+      shortDescription: tour.shortDescription,
+      fullDescription: tour.fullDescription,
+      meetingPoint: tour.meetingPoint,
+      heroImageUrl: tour.heroImageUrl,
+    });
+  }, [tour]);
 
   const reservationIntent = useMemo(() => getReservationIntent(), []);
   const reservationSectionRef = useRef<HTMLElement | null>(null);
