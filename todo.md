@@ -101,3 +101,5 @@
 - [x] Corregir el teléfono de contacto de Maria Olga Isaza a 6179013685 en el branding compartido, enlaces de llamada/WhatsApp y pruebas asociadas.
 - [x] Migrar Stripe de modo sandbox a la configuración real con UI embebida, incluyendo nuevas claves, webhook en vivo y validación completa del flujo de pago.
 - [x] Solicitar y configurar de forma segura las nuevas credenciales de Stripe necesarias para la integración real embebida.
+- [x] Corregir el error de Stripe "No such customer" durante el checkout en vivo cuando el usuario conserva un stripe_customer_id antiguo de sandbox o de otra cuenta.
+- [x] Añadir cobertura de regresión para recrear el cliente de Stripe o limpiar el ID almacenado cuando Stripe responda que el customer no existe en modo live.

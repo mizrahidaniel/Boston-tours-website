@@ -91,6 +91,24 @@ function getOrigin(req: { headers: Record<string, unknown> }) {
   return typeof origin === "string" && origin.length > 0 ? origin : "http://localhost:3000";
 }
 
+function isMissingStripeCustomerError(error: unknown) {
+  if (!error || typeof error !== "object") {
+    return false;
+  }
+
+  const typedError = error as {
+    code?: string;
+    param?: string;
+    message?: string;
+  };
+  const message = typeof typedError.message === "string" ? typedError.message : "";
+
+  return (
+    (typedError.code === "resource_missing" && typedError.param === "customer")
+    || /No such customer/i.test(message)
+  );
+}
+
 function bookingDateLabel(startsAtUtcMs: number) {
   return new Date(startsAtUtcMs).toLocaleString("es-ES", {
     dateStyle: "full",
@@ -357,6 +375,33 @@ export const appRouter = router({
             email: customerEmail,
             phone: customerPhone,
           });
+
+          if (stripeCustomerId) {
+            try {
+              const existingCustomer = await stripe.customers.retrieve(stripeCustomerId);
+
+              if ("deleted" in existingCustomer && existingCustomer.deleted) {
+                stripeCustomerId = undefined;
+                await updateUserStripeCustomerId(ctx.user.id, null);
+              } else {
+                await stripe.customers.update(stripeCustomerId, {
+                  email: customerEmail,
+                  name: input.customerName || user.name || undefined,
+                  phone: customerPhone,
+                  metadata: {
+                    user_id: String(ctx.user.id),
+                  },
+                });
+              }
+            } catch (error) {
+              if (!isMissingStripeCustomerError(error)) {
+                throw error;
+              }
+
+              stripeCustomerId = undefined;
+              await updateUserStripeCustomerId(ctx.user.id, null);
+            }
+          }
 
           if (!stripeCustomerId) {
             const customer = await stripe.customers.create({

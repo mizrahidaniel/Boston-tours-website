@@ -310,7 +310,7 @@ export async function getUserById(userId: number) {
   return result[0];
 }
 
-export async function updateUserStripeCustomerId(userId: number, stripeCustomerId: string) {
+export async function updateUserStripeCustomerId(userId: number, stripeCustomerId: string | null) {
   const db = await getDb();
   if (!db) return;
   await db.update(users).set({ stripeCustomerId }).where(eq(users.id, userId));
