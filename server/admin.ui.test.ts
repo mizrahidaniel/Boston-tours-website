@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = React.createElement;
@@ -11,6 +11,7 @@ const mockResolveCancellationMutateAsync = vi.fn();
 const mockCreateSessionMutateAsync = vi.fn();
 const mockDashboardRefetch = vi.fn();
 const mockToursRefetch = vi.fn();
+const mockScrollIntoView = vi.fn();
 const renderedCalendarProps: Array<Record<string, unknown>> = [];
 
 const adminDashboardData = {
@@ -250,9 +251,39 @@ import AdminPage from "../client/src/pages/AdminPage";
 
 describe("AdminPage redesigned workflow", () => {
   beforeEach(() => {
+    cleanup();
     vi.clearAllMocks();
     renderedCalendarProps.length = 0;
+    adminDashboardData.sessions.splice(
+      0,
+      adminDashboardData.sessions.length,
+      {
+        id: 101,
+        tourId: 1,
+        startsAtUtcMs: Date.parse("2026-04-20T14:00:00.000Z"),
+        endsAtUtcMs: Date.parse("2026-04-20T15:30:00.000Z"),
+        maxAttendees: 18,
+        bookedAttendees: 5,
+        status: "scheduled",
+        meetingPointOverride: "MIT Museum",
+        cancelReason: null,
+        priceOverrideCents: null,
+      },
+      {
+        id: 102,
+        tourId: 2,
+        startsAtUtcMs: Date.parse("2026-04-21T16:00:00.000Z"),
+        endsAtUtcMs: Date.parse("2026-04-21T17:30:00.000Z"),
+        maxAttendees: 18,
+        bookedAttendees: 7,
+        status: "scheduled",
+        meetingPointOverride: null,
+        cancelReason: null,
+        priceOverrideCents: null,
+      },
+    );
     globalThis.React = React;
+    Element.prototype.scrollIntoView = mockScrollIntoView;
     mockCancelDatesMutateAsync.mockResolvedValue({
       affectedDateCount: 2,
       canceledSessionCount: 2,
@@ -298,11 +329,11 @@ describe("AdminPage redesigned workflow", () => {
       hasSoldOut: expect.any(Array),
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Seleccionar fecha" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Seleccionar fecha" })[0]);
 
     expect(screen.getAllByText("Visita guiada por el MIT").length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByRole("button", { name: /Tour abierto|Ver reservas/i }));
+    fireEvent.click(screen.getAllByRole("button", { name: /Tour abierto|Ver reservas/i })[0]);
 
     expect(screen.getByText("ana@example.com")).not.toBeNull();
     expect(screen.getByText(/Reserva BOS-5001/i)).not.toBeNull();
@@ -314,6 +345,43 @@ describe("AdminPage redesigned workflow", () => {
     expect(mockCancelDatesMutateAsync).toHaveBeenCalledWith({
       dateKeys: ["2026-04-20", "2026-04-21"],
       reason: "Bloqueada desde la gestión administrativa simplificada.",
+    });
+  });
+
+  it("shows a sticky mobile action bar with a quick block action for an empty selected date", () => {
+    const originalSessions = [...adminDashboardData.sessions];
+    adminDashboardData.sessions.splice(0, adminDashboardData.sessions.length);
+
+    try {
+      render(h(AdminPage, { section: "salidas" }));
+
+      fireEvent.click(screen.getAllByRole("button", { name: "Seleccionar fecha" })[0]);
+
+      const actionBar = screen.getAllByTestId("admin-mobile-action-bar")[0];
+      expect(actionBar).not.toBeNull();
+      expect(within(actionBar).getByText("Fecha seleccionada")).not.toBeNull();
+      fireEvent.click(within(actionBar).getByRole("button", { name: "Bloquear esta fecha" }));
+
+      expect(mockScrollIntoView).toHaveBeenCalled();
+      expect(screen.getByText(/1 fecha\(s\) lista\(s\) para bloqueo\./i)).not.toBeNull();
+    } finally {
+      adminDashboardData.sessions.push(...originalSessions);
+    }
+  });
+
+  it("shows a sticky mobile action bar with quick actions for the selected tour", () => {
+    render(h(AdminPage, { section: "salidas" }));
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Seleccionar fecha" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: /Tour abierto|Ver reservas/i })[0]);
+
+    const actionBar = screen.getAllByTestId("admin-mobile-action-bar")[0];
+    expect(within(actionBar).getByText("Tour abierto")).not.toBeNull();
+    fireEvent.click(within(actionBar).getByRole("button", { name: "Cancelar tour abierto" }));
+
+    expect(mockCancelSessionMutateAsync).toHaveBeenCalledWith({
+      sessionId: 101,
+      reason: "Cancelada desde la vista administrativa simplificada.",
     });
   });
 

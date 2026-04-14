@@ -72,6 +72,11 @@ function formatDateKeyLabel(dateKey: string) {
   });
 }
 
+function scrollToAdminSection(sectionId: string) {
+  if (typeof document === "undefined") return;
+  document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 function formatSessionStatus(status: "scheduled" | "sold_out" | "canceled" | "completed") {
   if (status === "scheduled") return "Programada";
   if (status === "sold_out") return "Completa";
@@ -153,14 +158,16 @@ function StepCard({
   title,
   description,
   children,
+  id,
 }: {
   step: string;
   title: string;
   description: string;
   children: React.ReactNode;
+  id?: string;
 }) {
   return (
-    <Card>
+    <Card id={id}>
       <CardHeader className="space-y-2 pb-4">
         <Badge variant="outline" className="w-fit rounded-full px-3 py-1 text-xs font-medium">
           {step}
@@ -331,6 +338,77 @@ export default function AdminPage({ section }: AdminPageProps) {
 
   const selectedDay = calendarModel.days.find(day => day.dateKey === calendarModel.selectedDateKey) ?? null;
   const selectedEvent = calendarModel.selectedEvent;
+  const mobileActionBar = currentSection === "salidas" && calendarModel.selectedDateKey ? (
+    <div
+      data-testid="admin-mobile-action-bar"
+      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3 shadow-[0_-12px_32px_rgba(15,23,42,0.16)] backdrop-blur sm:hidden"
+    >
+      <div className="mx-auto flex max-w-md flex-col gap-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-muted-foreground">
+              {selectedEvent ? "Tour abierto" : "Fecha seleccionada"}
+            </p>
+            <p className="truncate text-sm font-semibold text-foreground">
+              {selectedEvent ? selectedEvent.tourName : formatDateKeyLabel(calendarModel.selectedDateKey)}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {selectedEvent
+                ? `${formatDateKeyLabel(calendarModel.selectedDateKey)} · ${selectedEvent.startLabel}`
+                : selectedDay
+                  ? `${selectedDay.sessionCount} salida(s) y ${selectedDay.totalReservations} reserva(s) activas.`
+                  : "Sin tours programados en esta fecha."}
+            </p>
+          </div>
+          {selectedEvent ? (
+            <Badge variant={statusBadgeVariant(selectedEvent.status)}>{formatSessionStatus(selectedEvent.status)}</Badge>
+          ) : selectedDay ? (
+            <Badge variant="secondary">{selectedDay.sessionCount} salida(s)</Badge>
+          ) : (
+            <Badge variant="outline">Sin tours</Badge>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <Button type="button" variant="outline" className="h-11" onClick={() => scrollToAdminSection("admin-step-tours")}>
+            Tours del día
+          </Button>
+          <Button
+            type="button"
+            className="h-11"
+            disabled={!selectedEvent && calendarModel.selectedDayEvents.length === 0}
+            onClick={() => scrollToAdminSection(selectedEvent ? "admin-step-bookings" : "admin-step-tours")}
+          >
+            {selectedEvent ? "Reservas" : "Ver tours"}
+          </Button>
+          {selectedEvent ? (
+            <Button
+              type="button"
+              variant="destructive"
+              className="col-span-2 h-11"
+              disabled={selectedEvent.status === "canceled" || cancelSessionMutation.isPending}
+              onClick={() => void handleCancelSession(selectedEvent.id)}
+            >
+              {selectedEvent.status === "canceled" ? "Tour ya cancelado" : "Cancelar tour abierto"}
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              className="col-span-2 h-11"
+              onClick={() => {
+                setBatchSelectedDates([dateKeyToDate(calendarModel.selectedDateKey)]);
+                setShowBlockDates(true);
+                scrollToAdminSection("admin-block-dates");
+              }}
+            >
+              Bloquear esta fecha
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  ) : null;
 
   async function handleCreateSession(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -583,6 +661,7 @@ export default function AdminPage({ section }: AdminPageProps) {
       </div>
 
       <StepCard
+        id="admin-step-date"
         step="Paso 1"
         title="Selecciona una fecha"
         description="La agenda se simplifica a un solo día a la vez para que en móvil siempre sepas dónde estás."
@@ -670,6 +749,7 @@ export default function AdminPage({ section }: AdminPageProps) {
       </StepCard>
 
       <StepCard
+        id="admin-step-tours"
         step="Paso 2"
         title="Tours de la fecha elegida"
         description={
@@ -735,6 +815,7 @@ export default function AdminPage({ section }: AdminPageProps) {
       </StepCard>
 
       <StepCard
+        id="admin-step-bookings"
         step="Paso 3"
         title={selectedEvent ? `Reservas de ${selectedEvent.tourName}` : "Reservas del tour abierto"}
         description={
@@ -814,7 +895,7 @@ export default function AdminPage({ section }: AdminPageProps) {
         </div>
       </StepCard>
 
-      <Card>
+      <Card id="admin-block-dates">
         <CardHeader>
           <CardTitle className="text-lg">Bloquear una o varias fechas</CardTitle>
           <CardDescription>
@@ -1029,7 +1110,7 @@ export default function AdminPage({ section }: AdminPageProps) {
 
   return (
     <DashboardLayout menuItems={menuItems} headerLinks={headerLinks} title="Administración">
-      <div className="space-y-6">
+      <div className={`space-y-6 ${currentSection === "salidas" && calendarModel.selectedDateKey ? "pb-36 sm:pb-0" : ""}`}>
         <div className="space-y-3">
           <Badge variant="outline" className="rounded-full px-3 py-1 text-xs font-medium">
             Panel simplificado para móvil
@@ -1069,6 +1150,7 @@ export default function AdminPage({ section }: AdminPageProps) {
           </CardContent>
         </Card>
       </div>
+      {mobileActionBar}
     </DashboardLayout>
   );
 }
