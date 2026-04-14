@@ -1,3 +1,5 @@
+import { formatBookingPartyLabel } from "../../../shared/booking";
+
 const ADMIN_TIME_ZONE = "America/New_York";
 
 const ACTIVE_BOOKING_STATUSES = new Set([
@@ -31,6 +33,9 @@ export type AdminCalendarBooking = {
     publicReference: string;
     sessionId: number;
     attendeeCount: number;
+    adults?: number;
+    kids?: number;
+    babies?: number;
     totalPriceCents: number;
     currency: string;
     status:
@@ -61,6 +66,10 @@ export type AdminReservationContact = {
   customerName: string;
   customerEmail: string;
   attendeeCount: number;
+  adults: number;
+  kids: number;
+  babies: number;
+  attendeeSummary: string;
   attendeeNotes: string;
   status: AdminCalendarBooking["booking"]["status"];
   totalPriceCents: number;
@@ -183,6 +192,14 @@ function buildReservationContacts(bookings: AdminCalendarBooking[]) {
       customerName: item.booking.customerName?.trim() || "Sin nombre registrado",
       customerEmail: item.booking.customerEmail?.trim() || "Sin correo registrado",
       attendeeCount: item.booking.attendeeCount,
+      adults: item.booking.adults ?? item.booking.attendeeCount,
+      kids: item.booking.kids ?? 0,
+      babies: item.booking.babies ?? 0,
+      attendeeSummary: formatBookingPartyLabel({
+        adults: item.booking.adults ?? item.booking.attendeeCount,
+        kids: item.booking.kids ?? 0,
+        babies: item.booking.babies ?? 0,
+      }),
       attendeeNotes: item.booking.attendeeNotes?.trim() || "Sin notas adicionales",
       status: item.booking.status,
       totalPriceCents: item.booking.totalPriceCents,

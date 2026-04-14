@@ -84,12 +84,17 @@ vi.mock("@/const", () => ({
 
 import TourPage from "../client/src/pages/TourPage";
 
+function getAdultsInput() {
+  const inputs = screen.getAllByLabelText("Adultos") as HTMLInputElement[];
+  return inputs[inputs.length - 1] as HTMLInputElement;
+}
+
 describe("TourPage reservation resume scroll", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     mockMutateAsync.mockReset();
     globalThis.React = React;
-    window.history.replaceState({}, "", "/tour/visita-guiada-mit?intent=reserve&session=42&attendees=2");
+    window.history.replaceState({}, "", "/tour/visita-guiada-mit?intent=reserve&session=42&adults=2");
     HTMLElement.prototype.scrollIntoView = vi.fn();
   });
 
@@ -101,10 +106,10 @@ describe("TourPage reservation resume scroll", () => {
     });
 
     const reservationHeading = screen.getByRole("heading", { level: 2, name: /Selecciona una salida/i });
-    const attendeeInput = screen.getByLabelText("Número de asistentes") as HTMLInputElement;
+    const adultsInput = getAdultsInput();
 
     expect(reservationHeading).not.toBeNull();
-    expect(attendeeInput.value).toBe("2");
+    expect(adultsInput.value).toBe("2");
     expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledTimes(1);
     expect(window.location.hash).toBe("#reserva");
   });
@@ -116,17 +121,17 @@ describe("TourPage reservation resume scroll", () => {
       vi.advanceTimersByTime(150);
     });
 
-    const attendeeInput = screen.getByLabelText("Número de asistentes") as HTMLInputElement;
-    const increaseButton = screen.getAllByRole("button", { name: /Aumentar asistentes/i })[0] as HTMLButtonElement;
+    const adultsInput = getAdultsInput();
+    const increaseButton = screen.getAllByRole("button", { name: /Aumentar adultos/i }).at(-1) as HTMLButtonElement;
 
-    expect(attendeeInput.value).toBe("2");
+    expect(adultsInput.value).toBe("2");
 
     fireEvent.click(increaseButton);
     fireEvent.click(increaseButton);
-    expect(attendeeInput.value).toBe("4");
+    expect(getAdultsInput().value).toBe("4");
 
-    fireEvent.change(attendeeInput, { target: { value: "9" } });
-    expect(attendeeInput.value).toBe("8");
-    expect(screen.getAllByText(/Puedes reservar entre 1 y 8 plaza\(s\) para esta salida\./i)[0]).not.toBeNull();
+    fireEvent.change(getAdultsInput(), { target: { value: "9" } });
+    expect(getAdultsInput().value).toBe("8");
+    expect(screen.getAllByText(/Grupo actual: 8 adultos\./i).at(-1)).not.toBeNull();
   });
 });

@@ -7,6 +7,7 @@ import { trpc } from "@/lib/trpc";
 import { CalendarDays, CreditCard, Loader2, Mail, MapPin, ShieldCheck, UserRound } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { formatBookingPartyLabel } from "../../../shared/booking";
 
 function formatPrice(cents: number, currency: string) {
   return new Intl.NumberFormat("es-ES", {
@@ -209,6 +210,11 @@ export default function AccountPage() {
             bookingCards.map(item => {
               const isCancellable = item.booking.status === "confirmed";
               const sessionDate = item.session?.startsAtUtcMs ?? null;
+              const attendeeSummary = formatBookingPartyLabel({
+                adults: item.booking.adults ?? item.booking.attendeeCount ?? 0,
+                kids: item.booking.kids ?? 0,
+                babies: item.booking.babies ?? 0,
+              });
               return (
                 <article key={item.booking.id} className="rounded-[2rem] border border-black/5 bg-white p-6 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
                   <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
@@ -333,8 +339,9 @@ export default function AccountPage() {
                     </div>
 
                     <div className="w-full max-w-sm rounded-[1.5rem] bg-slate-950 p-5 text-white">
-                      <p className="text-sm text-white/70">Asistentes</p>
-                      <p className="mt-2 text-3xl font-semibold">{item.booking.attendeeCount}</p>
+                      <p className="text-sm text-white/70">Grupo reservado</p>
+                      <p className="mt-2 text-xl font-semibold leading-7">{attendeeSummary}</p>
+                      <p className="mt-3 text-sm text-white/70">Total de asistentes: {item.booking.attendeeCount}</p>
                       <p className="mt-4 text-sm leading-6 text-white/70">
                         Si cancelas con más de 24 horas de antelación, el reembolso es automático. Dentro de las 24 horas previas, puedes solicitar la cancelación, pero no habrá devolución.
                       </p>

@@ -9,33 +9,52 @@ import {
 } from "./db";
 import { sendCustomerEmail, notifyOwnerAboutBooking } from "./notifications";
 import { getStripeClient, requireStripeWebhookSecret } from "./stripe";
-import { BRAND_NAME } from "../shared/brand";
+import { formatBookingPartyLabel, normalizeBookingParty } from "../shared/booking";
+import { renderBrandedEmail } from "./emailBranding";
 
 function buildBookingEmailHtml(params: {
   customerName: string;
   tourName: string;
   startsAtUtcMs: number;
   attendeeCount: number;
+  adults: number;
+  kids: number;
+  babies: number;
   totalPriceCents: number;
   statusLabel: string;
 }) {
-  return `
-    <div style="font-family: Inter, Arial, sans-serif; line-height: 1.6; color: #1f2937;">
-      <h1 style="font-size: 24px; margin-bottom: 12px;">${params.statusLabel}</h1>
-      <p>Hola ${params.customerName},</p>
-      <p>Tu reserva para <strong>${params.tourName}</strong> ha sido actualizada.</p>
-      <ul>
-        <li><strong>Fecha:</strong> ${new Date(params.startsAtUtcMs).toLocaleString("es-ES", {
+  const party = normalizeBookingParty(
+    {
+      adults: params.adults,
+      kids: params.kids,
+      babies: params.babies,
+    },
+    params.attendeeCount,
+  );
+
+  return renderBrandedEmail({
+    title: params.statusLabel,
+    greetingName: params.customerName,
+    introHtml: `<p>Tu reserva para <strong>${params.tourName}</strong> ha sido actualizada correctamente.</p>`,
+    details: [
+      {
+        label: "Fecha",
+        value: new Date(params.startsAtUtcMs).toLocaleString("es-ES", {
           dateStyle: "full",
           timeStyle: "short",
           timeZone: "America/New_York",
-        })}</li>
-        <li><strong>Asistentes:</strong> ${params.attendeeCount}</li>
-        <li><strong>Total:</strong> US$ ${(params.totalPriceCents / 100).toFixed(2)}</li>
-      </ul>
-      <p>Gracias por reservar con ${BRAND_NAME}.</p>
-    </div>
-  `;
+        }),
+      },
+      {
+        label: "Asistentes",
+        value: formatBookingPartyLabel(party),
+      },
+      {
+        label: "Total",
+        value: `US$ ${(params.totalPriceCents / 100).toFixed(2)}`,
+      },
+    ],
+  });
 }
 
 export async function handleStripeWebhook(req: Request, res: Response) {
@@ -91,15 +110,29 @@ export async function handleStripeWebhook(req: Request, res: Response) {
             tourName: tour.name,
             startsAtUtcMs: session.startsAtUtcMs,
             attendeeCount: booking.attendeeCount,
+            adults: booking.adults,
+            kids: booking.kids,
+            babies: booking.babies,
             totalPriceCents: booking.totalPriceCents,
             statusLabel: "Reserva confirmada",
           }),
         });
       }
 
+      const partyLabel = formatBookingPartyLabel(
+        normalizeBookingParty(
+          {
+            adults: booking.adults,
+            kids: booking.kids,
+            babies: booking.babies,
+          },
+          booking.attendeeCount,
+        ),
+      );
+
       await notifyOwnerAboutBooking(
         `Nueva reserva confirmada: ${tour?.name ?? "Tour"}`,
-        `Se confirmó la reserva ${booking.publicReference} para ${booking.attendeeCount} viajero(s).`,
+        `Se confirmó la reserva ${booking.publicReference} para ${partyLabel}.`,
         booking.id,
         booking.userId,
       );

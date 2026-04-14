@@ -85,3 +85,6 @@
 - [x] Revisar y corregir redirects, callbacks y URLs dependientes del dominio para que funcionen correctamente con bostonurbantours.com.
 - [x] Verificar y corregir la pestaña de cancelaciones del panel admin para que muestre al menos las cancelaciones existentes.
 - [x] Verificar por qué reservas canceladas con reembolso, como BOS-N9X5LY4-JA, aparecen en Reservas pero no en la pestaña Cancelaciones del panel admin.
+- [x] Añadir soporte de reservas para adultos, niños y bebés, con niños al 50% del precio y bebés gratis, incluyendo cálculo de totales y validaciones.
+- [x] Corregir el texto del mínimo de 3 personas para indicar que no es un requisito de reserva, sino una condición para que el tour no sea cancelado por baja demanda.
+- [x] Reemplazar el logo actual por el logo adjunto del usuario y alinear la marca en navegación, metadatos y elementos visibles clave.

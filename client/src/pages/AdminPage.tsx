@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
 import { buildAdminCalendarModel, dateKeyToDate, toAdminDateKey } from "@/lib/adminCalendar";
+import { formatBookingPartyLabel } from "../../../shared/booking";
 import { trpc } from "@/lib/trpc";
 import {
   AlertTriangle,
@@ -903,7 +904,8 @@ export default function AdminPage({ section }: AdminPageProps) {
                         <div className="mt-4 grid gap-3 sm:grid-cols-2">
                           <div className="rounded-xl bg-muted/40 p-3 text-sm">
                             <p className="font-medium text-foreground">Reserva {contact.publicReference}</p>
-                            <p className="mt-1 text-muted-foreground">{contact.attendeeCount} asistente(s)</p>
+                            <p className="mt-1 text-muted-foreground">{contact.attendeeSummary}</p>
+                            <p className="mt-1 text-muted-foreground">Total de asistentes: {contact.attendeeCount}</p>
                             <p className="mt-1 text-muted-foreground">Importe {formatCurrency(contact.totalPriceCents, contact.currency)}</p>
                           </div>
                           <div className="rounded-xl bg-muted/40 p-3 text-sm text-muted-foreground">
@@ -1015,7 +1017,14 @@ export default function AdminPage({ section }: AdminPageProps) {
             />
           ) : (
             <div className="space-y-3">
-              {filteredBookings.map(record => (
+              {filteredBookings.map(record => {
+                const attendeeSummary = formatBookingPartyLabel({
+                  adults: record.booking.adults ?? record.booking.attendeeCount ?? 0,
+                  kids: record.booking.kids ?? 0,
+                  babies: record.booking.babies ?? 0,
+                });
+
+                return (
                 <div key={record.booking.id} className="rounded-2xl border p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
@@ -1027,10 +1036,12 @@ export default function AdminPage({ section }: AdminPageProps) {
                   <div className="mt-3 space-y-1 text-sm text-muted-foreground">
                     <p>{record.session ? formatDateTime(record.session.startsAtUtcMs) : "Salida pendiente"}</p>
                     <p>{record.booking.customerName || "Sin nombre"} · {record.booking.customerEmail || "Sin email"}</p>
-                    <p>{record.booking.attendeeCount} asistente(s) · {formatCurrency(record.booking.totalPriceCents, record.booking.currency)}</p>
+                    <p>{attendeeSummary} · {formatCurrency(record.booking.totalPriceCents, record.booking.currency)}</p>
+                    <p>Total de asistentes: {record.booking.attendeeCount}</p>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </CardContent>

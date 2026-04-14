@@ -10,12 +10,42 @@ import { getLoginUrl } from "@/const";
 import { ArrowLeft, CalendarDays, Clock3, Loader2, MapPin, Minus, Plus, Users } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import {
+  calculateBookingTotalCents,
+  formatBookingPartyLabel,
+  getTotalAttendees,
+  MAX_BOOKING_ATTENDEES,
+  MIN_PARTICIPANTS_NOTICE,
+  normalizeBookingParty,
+} from "../../../shared/booking";
 
-const MAX_BOOKING_ATTENDEES = 10;
+function clampPartyCount(value: number, maxAllowed = MAX_BOOKING_ATTENDEES) {
+  if (!Number.isFinite(value)) return 0;
+  return Math.max(0, Math.min(maxAllowed, Math.trunc(value)));
+}
 
-function clampAttendeeCount(value: number, maxAllowed = MAX_BOOKING_ATTENDEES) {
-  if (!Number.isFinite(value)) return 1;
-  return Math.max(1, Math.min(maxAllowed, Math.trunc(value)));
+function clampBookingParty(
+  party: { adults: number; kids: number; babies: number },
+  maxAllowed = MAX_BOOKING_ATTENDEES,
+) {
+  const normalized = normalizeBookingParty(party, 1);
+  if (getTotalAttendees(normalized) <= maxAllowed) {
+    return normalized;
+  }
+
+  const next = { ...normalized };
+  let overflow = getTotalAttendees(next) - maxAllowed;
+
+  for (const key of ["babies", "kids", "adults"] as const) {
+    if (overflow <= 0) break;
+    const minimum = key === "adults" ? 1 : 0;
+    const reducible = Math.max(0, next[key] - minimum);
+    const reduction = Math.min(reducible, overflow);
+    next[key] -= reduction;
+    overflow -= reduction;
+  }
+
+  return next;
 }
 
 function toDateKey(timestamp: number) {
@@ -47,27 +77,55 @@ function getReservationIntent() {
   const searchParams = new URLSearchParams(window.location.search);
   const rawSessionId = Number(searchParams.get("session"));
   const rawAttendeeCount = Number(searchParams.get("attendees"));
+  const rawAdults = Number(searchParams.get("adults"));
+  const rawKids = Number(searchParams.get("kids"));
+  const rawBabies = Number(searchParams.get("babies"));
+  const hasPartyBreakdown = ["adults", "kids", "babies"].some(key => searchParams.has(key));
+  const fallbackAttendeeCount = Number.isInteger(rawAttendeeCount) && rawAttendeeCount > 0
+    ? Math.min(rawAttendeeCount, MAX_BOOKING_ATTENDEES)
+    : 1;
 
   return {
     shouldResumeReservation: searchParams.get("intent") === "reserve",
     sessionId: Number.isInteger(rawSessionId) && rawSessionId > 0 ? rawSessionId : null,
-    attendeeCount: Number.isInteger(rawAttendeeCount) && rawAttendeeCount > 0 ? Math.min(rawAttendeeCount, MAX_BOOKING_ATTENDEES) : null,
+    party: hasPartyBreakdown
+      ? clampBookingParty({
+          adults: clampPartyCount(rawAdults),
+          kids: clampPartyCount(rawKids),
+          babies: clampPartyCount(rawBabies),
+        }, MAX_BOOKING_ATTENDEES)
+      : clampBookingParty({ adults: fallbackAttendeeCount, kids: 0, babies: 0 }, MAX_BOOKING_ATTENDEES),
   };
 }
 
-function buildReservationReturnPath(params: { slug: string; sessionId: number | null; attendeeCount: number }) {
+function buildReservationReturnPath(params: {
+  slug: string;
+  sessionId: number | null;
+  party: { adults: number; kids: number; babies: number };
+}) {
   const searchParams = new URLSearchParams(window.location.search);
+  const normalizedParty = normalizeBookingParty(params.party, 1);
   searchParams.set("intent", "reserve");
 
   if (params.sessionId) {
     searchParams.set("session", String(params.sessionId));
   }
 
-  if (params.attendeeCount > 1) {
-    searchParams.set("attendees", String(params.attendeeCount));
+  searchParams.set("adults", String(normalizedParty.adults));
+
+  if (normalizedParty.kids > 0) {
+    searchParams.set("kids", String(normalizedParty.kids));
   } else {
-    searchParams.delete("attendees");
+    searchParams.delete("kids");
   }
+
+  if (normalizedParty.babies > 0) {
+    searchParams.set("babies", String(normalizedParty.babies));
+  } else {
+    searchParams.delete("babies");
+  }
+
+  searchParams.delete("attendees");
 
   const query = searchParams.toString();
   return `/tour/${params.slug}${query ? `?${query}` : ""}#reserva`;
@@ -78,7 +136,7 @@ const SHARED_PRACTICAL_INFO = {
   reservation: ["Confirmación inmediata", "Reserva hasta 3 horas antes si quedan plazas", "Bono electrónico para llevar en el móvil"],
   accessibility: "Solo algunas zonas son accesibles. Es necesario un acompañante y conviene indicarlo durante la reserva.",
   pets: "No se admiten mascotas.",
-  minimumParticipants: "La actividad requiere un mínimo de 3 participantes.",
+  minimumParticipants: MIN_PARTICIPANTS_NOTICE,
   operator: "Boston Urban Tours",
 };
 
@@ -107,7 +165,7 @@ export default function TourPage({ slug }: { slug: string }) {
   const hasAutoScrolledToReservation = useRef(false);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
   const [selectedSessionId, setSelectedSessionId] = useState<number | null>(reservationIntent.sessionId);
-  const [attendeeCount, setAttendeeCount] = useState(reservationIntent.attendeeCount ?? 1);
+  const [bookingParty, setBookingParty] = useState(reservationIntent.party);
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
   const [attendeeNotes, setAttendeeNotes] = useState("");
@@ -137,9 +195,27 @@ export default function TourPage({ slug }: { slug: string }) {
     Math.min(MAX_BOOKING_ATTENDEES, selectedSession?.availableSpots ?? MAX_BOOKING_ATTENDEES),
   );
 
+  const normalizedParty = useMemo(
+    () => clampBookingParty(bookingParty, maxSelectableAttendees),
+    [bookingParty, maxSelectableAttendees],
+  );
+  const totalAttendees = getTotalAttendees(normalizedParty);
+
   useEffect(() => {
-    setAttendeeCount(currentCount => clampAttendeeCount(currentCount, maxSelectableAttendees));
+    setBookingParty(currentParty => clampBookingParty(currentParty, maxSelectableAttendees));
   }, [maxSelectableAttendees]);
+
+  const updatePartyCount = (key: "adults" | "kids" | "babies", nextValue: number) => {
+    setBookingParty(currentParty =>
+      clampBookingParty(
+        {
+          ...currentParty,
+          [key]: clampPartyCount(nextValue, MAX_BOOKING_ATTENDEES),
+        },
+        maxSelectableAttendees,
+      ),
+    );
+  };
 
   useEffect(() => {
     if (!tour || !reservationIntent.shouldResumeReservation || !reservationIntent.sessionId) {
@@ -198,7 +274,9 @@ export default function TourPage({ slug }: { slug: string }) {
   const hasVerifiedReviews = (tour.reviewCount ?? 0) > 0 && publishedReviews.length > 0;
   const disabledDays = (date: Date) => !availableDateKeys.has(toDateKey(date.getTime()));
   const unitPrice = selectedSession?.priceOverrideCents ?? tour.basePriceCents;
-  const totalPrice = unitPrice * attendeeCount;
+  const childUnitPrice = Math.round(unitPrice * 0.5);
+  const totalPrice = calculateBookingTotalCents(unitPrice, normalizedParty);
+  const attendeeSummary = formatBookingPartyLabel(normalizedParty);
 
   return (
     <div className="min-h-screen bg-[linear-gradient(180deg,#f7efe4_0%,#fffdf9_45%,#f4f7fb_100%)] text-foreground">
@@ -442,46 +520,75 @@ export default function TourPage({ slug }: { slug: string }) {
             <div className="mt-6 space-y-4 rounded-[1.5rem] bg-slate-50 p-4">
               <div>
                 <div className="flex items-center justify-between gap-3">
-                  <label htmlFor="attendeeCount" className="text-sm font-medium text-slate-700">Número de asistentes</label>
-                  <p className="text-xs text-slate-500">Máximo {maxSelectableAttendees}</p>
+                  <label className="text-sm font-medium text-slate-700">Composición del grupo</label>
+                  <p className="text-xs text-slate-500">Máximo {maxSelectableAttendees} asistentes</p>
                 </div>
-                <div className="mt-2 flex items-center gap-3 rounded-[1.5rem] border bg-white p-2 shadow-sm">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-11 w-11 shrink-0 rounded-2xl"
-                    onClick={() => setAttendeeCount(currentCount => clampAttendeeCount(currentCount - 1, maxSelectableAttendees))}
-                    disabled={attendeeCount <= 1}
-                    aria-label="Reducir asistentes"
-                  >
-                    <Minus className="h-4 w-4" />
-                  </Button>
-                  <input
-                    id="attendeeCount"
-                    type="number"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    min={1}
-                    max={maxSelectableAttendees}
-                    value={attendeeCount}
-                    onChange={event => setAttendeeCount(clampAttendeeCount(Number(event.target.value) || 1, maxSelectableAttendees))}
-                    className="min-w-0 flex-1 border-0 bg-transparent text-center text-2xl font-semibold text-slate-950 [appearance:textfield] focus:outline-none focus:ring-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-11 w-11 shrink-0 rounded-2xl"
-                    onClick={() => setAttendeeCount(currentCount => clampAttendeeCount(currentCount + 1, maxSelectableAttendees))}
-                    disabled={attendeeCount >= maxSelectableAttendees}
-                    aria-label="Aumentar asistentes"
-                  >
-                    <Plus className="h-4 w-4" />
-                  </Button>
+                <div className="mt-3 space-y-3">
+                  {[
+                    {
+                      key: "adults" as const,
+                      label: "Adultos",
+                      description: `${formatPrice(unitPrice, tour.currency)} por persona`,
+                      value: normalizedParty.adults,
+                    },
+                    {
+                      key: "kids" as const,
+                      label: "Niños",
+                      description: `${formatPrice(childUnitPrice, tour.currency)} por persona · 50% del precio`,
+                      value: normalizedParty.kids,
+                    },
+                    {
+                      key: "babies" as const,
+                      label: "Bebés",
+                      description: "Gratis",
+                      value: normalizedParty.babies,
+                    },
+                  ].map(row => (
+                    <div key={row.key} className="flex items-center justify-between gap-3 rounded-[1.25rem] border bg-white p-3 shadow-sm">
+                      <div>
+                        <p className="text-sm font-semibold text-slate-900">{row.label}</p>
+                        <p className="text-xs text-slate-500">{row.description}</p>
+                      </div>
+                      <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 p-1">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="h-10 w-10 shrink-0 rounded-full bg-white"
+                          onClick={() => updatePartyCount(row.key, row.value - 1)}
+                          disabled={row.key === "adults" ? (row.value <= 1 && totalAttendees <= 1) : row.value <= 0}
+                          aria-label={`Reducir ${row.label.toLowerCase()}`}
+                        >
+                          <Minus className="h-4 w-4" />
+                        </Button>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          min={0}
+                          max={maxSelectableAttendees}
+                          value={row.value}
+                          onChange={event => updatePartyCount(row.key, Number(event.target.value) || 0)}
+                          className="w-14 border-0 bg-transparent text-center text-xl font-semibold text-slate-950 [appearance:textfield] focus:outline-none focus:ring-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                          aria-label={row.label}
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="h-10 w-10 shrink-0 rounded-full bg-white"
+                          onClick={() => updatePartyCount(row.key, row.value + 1)}
+                          disabled={totalAttendees >= maxSelectableAttendees}
+                          aria-label={`Aumentar ${row.label.toLowerCase()}`}
+                        >
+                          <Plus className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <p className="mt-2 text-xs text-slate-500">
+                <p className="mt-3 text-xs leading-5 text-slate-500">
                   {selectedSession
-                    ? `Puedes reservar entre 1 y ${maxSelectableAttendees} plaza(s) para esta salida.`
-                    : `Puedes preparar la reserva para hasta ${MAX_BOOKING_ATTENDEES} asistentes antes de elegir horario.`}
+                    ? `Grupo actual: ${attendeeSummary}. Puedes reservar hasta ${maxSelectableAttendees} asistentes para esta salida.`
+                    : `Prepara tu grupo antes de elegir horario. Admitimos hasta ${MAX_BOOKING_ATTENDEES} asistentes por reserva online.`}
                 </p>
               </div>
               <div>
@@ -523,9 +630,11 @@ export default function TourPage({ slug }: { slug: string }) {
                 <span className="text-sm text-white/70">Total estimado</span>
                 <span className="text-2xl font-semibold">{formatPrice(totalPrice, tour.currency)}</span>
               </div>
-              <p className="mt-3 text-sm leading-6 text-white/70">
-                La actividad requiere un mínimo de 3 participantes y ofrece cancelación gratuita con reembolso completo hasta 24 horas antes del inicio.
-              </p>
+              <div className="mt-4 space-y-2 text-sm text-white/75">
+                <p>{attendeeSummary}</p>
+                <p>Adultos a tarifa completa, niños al 50% y bebés gratis.</p>
+                <p>{MIN_PARTICIPANTS_NOTICE} Además, la cancelación gratuita con reembolso completo está disponible hasta {tour.freeCancellationHours} horas antes del inicio.</p>
+              </div>
               {!isAuthenticated ? (
                 <Button
                   className="mt-5 w-full"
@@ -533,7 +642,7 @@ export default function TourPage({ slug }: { slug: string }) {
                     const returnPath = buildReservationReturnPath({
                       slug,
                       sessionId: selectedSession?.id ?? selectedSessionId,
-                      attendeeCount,
+                      party: normalizedParty,
                     });
                     window.location.href = getLoginUrl(returnPath);
                   }}
@@ -555,7 +664,10 @@ export default function TourPage({ slug }: { slug: string }) {
                     try {
                       const data = await createCheckout.mutateAsync({
                         sessionId: selectedSession.id,
-                        attendeeCount,
+                        attendeeCount: totalAttendees,
+                        adults: normalizedParty.adults,
+                        kids: normalizedParty.kids,
+                        babies: normalizedParty.babies,
                         customerName: customerName || undefined,
                         customerEmail: customerEmail || undefined,
                         attendeeNotes: attendeeNotes || undefined,

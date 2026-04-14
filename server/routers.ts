@@ -37,11 +37,13 @@ import {
   updateUserProfile,
   updateUserStripeCustomerId,
 } from "./db";
-import { buildCheckoutLineItem, getSessionUnitAmount } from "./products";
+import { buildCheckoutLineItems, getCheckoutTotalAmount } from "./products";
 import { sendCustomerEmail, notifyOwnerAboutBooking } from "./notifications";
 import { getStripeClient } from "./stripe";
 import { isBookingOpen, isEligibleForFreeCancellation } from "./policies";
 import { formatRatingText, getReviewEligibility, getReviewEligibilityMessage } from "./reviews";
+import { renderBrandedEmail } from "./emailBranding";
+import { MAX_BOOKING_ATTENDEES, formatBookingPartyLabel, getTotalAttendees, normalizeBookingParty } from "../shared/booking";
 
 const sessionInputSchema = z.object({
   tourId: z.number().int().positive(),
@@ -50,6 +52,30 @@ const sessionInputSchema = z.object({
   maxAttendees: z.number().int().min(1).max(100),
   priceOverrideCents: z.number().int().positive().nullable().optional(),
   meetingPointOverride: z.string().trim().max(500).nullable().optional(),
+});
+
+const bookingPartyInputSchema = z.object({
+  adults: z.number().int().min(0).max(MAX_BOOKING_ATTENDEES).default(0),
+  kids: z.number().int().min(0).max(MAX_BOOKING_ATTENDEES).default(0),
+  babies: z.number().int().min(0).max(MAX_BOOKING_ATTENDEES).default(0),
+}).superRefine((value, ctx) => {
+  const totalAttendees = getTotalAttendees(value);
+
+  if (totalAttendees < 1) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Debes indicar al menos un asistente para completar la reserva.",
+      path: ["adults"],
+    });
+  }
+
+  if (totalAttendees > MAX_BOOKING_ATTENDEES) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: `Puedes reservar como máximo ${MAX_BOOKING_ATTENDEES} asistentes en una sola operación.`,
+      path: ["adults"],
+    });
+  }
 });
 
 function parseJsonArray(value: string) {
@@ -80,6 +106,22 @@ function sessionDateKey(startsAtUtcMs: number) {
     month: "2-digit",
     day: "2-digit",
   }).format(new Date(startsAtUtcMs));
+}
+
+function getBookingParty(booking: {
+  attendeeCount: number;
+  adults: number;
+  kids: number;
+  babies: number;
+}) {
+  return normalizeBookingParty(
+    {
+      adults: booking.adults,
+      kids: booking.kids,
+      babies: booking.babies,
+    },
+    booking.attendeeCount,
+  );
 }
 
 async function buildTourReviewSummary(tourId: number) {
@@ -234,9 +276,9 @@ export const appRouter = router({
     }),
     createCheckout: protectedProcedure
       .input(
-        z.object({
+        bookingPartyInputSchema.safeExtend({
           sessionId: z.number().int().positive(),
-          attendeeCount: z.number().int().min(1).max(10),
+          attendeeCount: z.number().int().min(1).max(MAX_BOOKING_ATTENDEES).optional(),
           customerName: z.string().trim().min(2).max(120).optional(),
           customerEmail: z.string().trim().email().optional(),
           attendeeNotes: z.string().trim().max(1000).optional(),
@@ -260,6 +302,12 @@ export const appRouter = router({
           throw new TRPCError({ code: "BAD_REQUEST", message: "La reserva para esta salida ya está cerrada." });
         }
 
+        const party = normalizeBookingParty({
+          adults: input.adults,
+          kids: input.kids,
+          babies: input.babies,
+        }, input.attendeeCount ?? 1);
+        const attendeeCount = getTotalAttendees(party);
         const customerEmail = input.customerEmail || user.email || undefined;
         if (!customerEmail) {
           throw new TRPCError({
@@ -268,16 +316,18 @@ export const appRouter = router({
           });
         }
 
-        await reserveSessionCapacity(session.id, input.attendeeCount);
+        await reserveSessionCapacity(session.id, attendeeCount);
 
-        const unitAmount = getSessionUnitAmount(tour, session);
         const booking = await createPendingBooking({
           publicReference: `BOS-${nanoid(10).toUpperCase()}`,
           userId: ctx.user.id,
           tourId: tour.id,
           sessionId: session.id,
-          attendeeCount: input.attendeeCount,
-          totalPriceCents: unitAmount * input.attendeeCount,
+          attendeeCount,
+          adults: party.adults,
+          kids: party.kids,
+          babies: party.babies,
+          totalPriceCents: getCheckoutTotalAmount(tour, session, party),
           currency: tour.currency,
           status: "pending_payment",
           customerName: input.customerName || user.name || "",
@@ -305,7 +355,7 @@ export const appRouter = router({
           const checkoutSession = await stripe.checkout.sessions.create({
             mode: "payment",
             allow_promotion_codes: true,
-            line_items: [buildCheckoutLineItem({ tour, session, attendeeCount: input.attendeeCount })],
+            line_items: buildCheckoutLineItems({ tour, session, party }),
             customer: stripeCustomerId,
             customer_email: stripeCustomerId ? undefined : customerEmail,
             client_reference_id: ctx.user.id.toString(),
@@ -316,6 +366,9 @@ export const appRouter = router({
               customer_name: input.customerName || user.name || "",
               session_id: String(session.id),
               tour_slug: tour.slug,
+              adults: String(party.adults),
+              kids: String(party.kids),
+              babies: String(party.babies),
             },
             success_url: `${origin}/cuenta?checkout=success&booking=${booking.publicReference}`,
             cancel_url: `${origin}/tour/${tour.slug}?checkout=cancelled`,
@@ -328,7 +381,7 @@ export const appRouter = router({
             bookingReference: booking.publicReference,
           };
         } catch (error) {
-          await releaseSessionCapacity(session.id, input.attendeeCount);
+          await releaseSessionCapacity(session.id, attendeeCount);
           await updateBooking(booking.id, { status: "canceled_no_refund" });
           throw new TRPCError({
             code: "INTERNAL_SERVER_ERROR",
@@ -407,7 +460,16 @@ export const appRouter = router({
               recipient: booking.customerEmail,
               subject: `Reembolso procesado: ${tour.name}`,
               eventType: "refund_processed",
-              html: `<p>Hola ${booking.customerName || user.name || "viajero"},</p><p>Tu reserva para <strong>${tour.name}</strong> del ${bookingDateLabel(session.startsAtUtcMs)} ha sido cancelada con reembolso completo.</p>`,
+              html: renderBrandedEmail({
+                title: `Reembolso procesado: ${tour.name}`,
+                greetingName: booking.customerName || user.name || "viajero",
+                introHtml: `<p>Tu reserva para <strong>${tour.name}</strong> del ${bookingDateLabel(session.startsAtUtcMs)} ha sido cancelada con reembolso completo.</p>`,
+                details: [
+                  { label: "Referencia", value: booking.publicReference },
+                  { label: "Asistentes", value: formatBookingPartyLabel(getBookingParty(booking)) },
+                  { label: "Importe reembolsado", value: `US$ ${(booking.totalPriceCents / 100).toFixed(2)}` },
+                ],
+              }),
             });
           }
 
@@ -437,7 +499,16 @@ export const appRouter = router({
             recipient: booking.customerEmail,
             subject: `Solicitud de cancelación recibida: ${tour.name}`,
             eventType: "cancellation_requested",
-            html: `<p>Hola ${booking.customerName || user.name || "viajero"},</p><p>Hemos recibido tu solicitud de cancelación para <strong>${tour.name}</strong>. Como faltan menos de 24 horas para la salida, esta solicitud no genera reembolso automático.</p>`,
+            html: renderBrandedEmail({
+              title: `Solicitud de cancelación recibida: ${tour.name}`,
+              greetingName: booking.customerName || user.name || "viajero",
+              introHtml: `<p>Hemos recibido tu solicitud de cancelación para <strong>${tour.name}</strong>. Como faltan menos de 24 horas para la salida, esta solicitud no genera reembolso automático.</p>`,
+              details: [
+                { label: "Referencia", value: booking.publicReference },
+                { label: "Asistentes", value: formatBookingPartyLabel(getBookingParty(booking)) },
+                { label: "Fecha de la salida", value: bookingDateLabel(session.startsAtUtcMs) },
+              ],
+            }),
           });
         }
 
@@ -662,7 +733,16 @@ export const appRouter = router({
             recipient: booking.customerEmail,
             subject: `Cancelación aprobada sin reembolso: ${tour.name}`,
             eventType: "cancellation_approved_without_refund",
-            html: `<p>Hola ${booking.customerName || user.name || "viajero"},</p><p>Tu solicitud de cancelación para <strong>${tour.name}</strong> del ${bookingDateLabel(session.startsAtUtcMs)} ha sido aprobada. Según la política vigente, no corresponde reembolso al haberse solicitado dentro de las 24 horas previas.</p>`,
+            html: renderBrandedEmail({
+              title: `Cancelación aprobada sin reembolso: ${tour.name}`,
+              greetingName: booking.customerName || user.name || "viajero",
+              introHtml: `<p>Tu solicitud de cancelación para <strong>${tour.name}</strong> del ${bookingDateLabel(session.startsAtUtcMs)} ha sido aprobada. Según la política vigente, no corresponde reembolso al haberse solicitado dentro de las 24 horas previas.</p>`,
+              details: [
+                { label: "Referencia", value: booking.publicReference },
+                { label: "Asistentes", value: formatBookingPartyLabel(getBookingParty(booking)) },
+                { label: "Importe", value: `US$ ${(booking.totalPriceCents / 100).toFixed(2)}` },
+              ],
+            }),
           });
         }
 
