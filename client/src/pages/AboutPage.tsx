@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowRight, Compass, Mail, MapPin, MessageSquareText, Sparkles } from "lucide-react";
 
 const CONTACT_EMAIL = "moisaza@gmail.com";
+const MARIA_OLGA_PHOTO_URL = "/manus-storage/maria-olga-about_f520718a.jpg";
 
 export default function AboutPage() {
   const { user } = useAuth();
@@ -52,7 +53,16 @@ export default function AboutPage() {
             </div>
 
             <aside className="rounded-[2rem] border border-white/70 bg-white/95 p-6 shadow-[0_28px_80px_rgba(15,23,42,0.12)]">
-              <div className="flex items-center gap-2 text-sm font-medium text-slate-800">
+              <div className="overflow-hidden rounded-[1.6rem] border border-black/5 bg-slate-100 shadow-sm">
+                <img
+                  src={MARIA_OLGA_PHOTO_URL}
+                  alt="Maria Olga en Boston"
+                  className="aspect-[4/3] w-full object-cover"
+                  loading="lazy"
+                />
+              </div>
+              <p className="mt-3 text-xs font-medium uppercase tracking-[0.18em] text-slate-500">Maria Olga en Boston</p>
+              <div className="mt-5 flex items-center gap-2 text-sm font-medium text-slate-800">
                 <MessageSquareText className="h-4 w-4 text-sky-600" />
                 Contacto actual
               </div>

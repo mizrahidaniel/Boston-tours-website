@@ -120,3 +120,6 @@
 - [x] Añadir o actualizar pruebas para validar la nueva ruta, la navegación y la presencia del contenido actualmente visible de Maria Olga.
 - [ ] Ampliar la página "Sobre nosotros" con una biografía o descripción aprobada por el usuario para Maria Olga cuando ese contenido esté disponible.
 - [x] Quitar de la página "Sobre nosotros" cualquier mención a que el email de Maria Olga sea temporal o vaya a cambiar, y presentarlo como un dato de contacto normal.
+- [x] Añadir la foto proporcionada de Maria Olga a la página "Sobre nosotros" usando el flujo correcto de activos estáticos del proyecto.
+- [x] Crear y aplicar un favicon basado en la imagen del logo actual del sitio, adaptado al formato de favicon.
+- [x] Añadir o actualizar pruebas para validar la presencia de la foto de Maria Olga y el favicon en la experiencia pública.

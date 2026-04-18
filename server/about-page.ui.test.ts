@@ -154,6 +154,8 @@ describe("about page experience", () => {
     render(React.createElement(AboutPage));
 
     expect(screen.getByRole("heading", { name: /Conoce a Maria Olga/i })).not.toBeNull();
+    expect(screen.getByRole("img", { name: /Maria Olga en Boston/i }).getAttribute("src")).toBe("/manus-storage/maria-olga-about_f520718a.jpg");
+    expect(screen.getAllByText(/Maria Olga en Boston/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Contacto actual/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/moisaza@gmail.com/i).length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: /Escribir a Maria Olga/i }).getAttribute("href")).toBe("mailto:moisaza@gmail.com");

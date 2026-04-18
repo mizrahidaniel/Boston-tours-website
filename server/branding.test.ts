@@ -18,6 +18,9 @@ describe("Boston Urban Tours branding", () => {
     expect(brand).toContain('export const BRAND_NAME_UPPER = "BOSTON URBAN TOURS";');
     expect(brand).toContain("export const BRAND_LOGO_URL =");
     expect(html).toContain("<title>Tours en Boston en español | Boston Urban Tours</title>");
+    expect(html).toContain('rel="icon" type="image/x-icon" href="/manus-storage/favicon_d3929489.ico"');
+    expect(html).toContain('rel="icon" type="image/png" sizes="512x512" href="/manus-storage/favicon-512_b34f6dbd.png"');
+    expect(html).toContain('rel="apple-touch-icon" sizes="180x180" href="/manus-storage/apple-touch-icon_910be89d.png"');
     expect(header).toContain("BRAND_LOGO_URL");
     expect(header).not.toContain("TOURS EN BOSTON");
   });
