@@ -164,6 +164,7 @@ export default function TourPage({ slug }: { slug: string }) {
   const reservationIntent = useMemo(() => getReservationIntent(), []);
   const reservationSectionRef = useRef<HTMLElement | null>(null);
   const hasAutoScrolledToReservation = useRef(false);
+  const hasAutoScrolledToDetails = useRef(false);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
   const [selectedSessionId, setSelectedSessionId] = useState<number | null>(reservationIntent.sessionId);
   const [bookingParty, setBookingParty] = useState(reservationIntent.party);
@@ -267,6 +268,28 @@ export default function TourPage({ slug }: { slug: string }) {
       window.clearTimeout(timer);
     };
   }, [isAuthenticated, reservationIntent.sessionId, reservationIntent.shouldResumeReservation, selectedSessionId, tour?.id]);
+
+  useEffect(() => {
+    if (!tour || reservationIntent.shouldResumeReservation || hasAutoScrolledToDetails.current || window.location.hash !== "#detalles") {
+      return;
+    }
+
+    const detailsSection = document.getElementById("detalles");
+
+    if (!detailsSection) {
+      return;
+    }
+
+    hasAutoScrolledToDetails.current = true;
+
+    const timer = window.setTimeout(() => {
+      detailsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 120);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [reservationIntent.shouldResumeReservation, tour?.id]);
 
   if (isLoading || !tour) {
     return (

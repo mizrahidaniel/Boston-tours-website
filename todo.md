@@ -133,3 +133,4 @@
 - [x] Añadir los enlaces oficiales de Facebook e Instagram de Boston Urban Tours en las superficies públicas adecuadas del sitio.
 - [x] Añadir o actualizar pruebas para cubrir la nueva biografía, la navegación de "Reservar" y "Más info", el nuevo límite de 25 personas, los ajustes de contenido y los enlaces sociales.
 - [x] Corregir la navegación de los CTA públicos para que "Reservar" lleve directo al calendario/reserva y "Más info" abra el contenido descriptivo del tour, en lugar de mandar ambos al mismo destino.
+- [x] Corregir los botones dentro de cada ficha específica de tour para que "Reservar" lleve directo al calendario/reserva y "Más info" no mande al mismo destino, sino al contenido descriptivo del tour.

@@ -139,17 +139,29 @@ describe("TourPage reservation resume scroll", () => {
     expect(window.location.hash).toBe("#reserva");
   });
 
-  it("keeps Más info on the descriptive section instead of auto-scrolling to booking", async () => {
+  it("keeps Más info on the descriptive section instead of behaving like Reservar when the tour finishes loading", async () => {
+    mockTourQueryResult = {
+      data: undefined,
+      isLoading: true,
+    };
     window.history.replaceState({}, "", "/tour/visita-guiada-mit#detalles");
 
-    render(React.createElement(TourPage, { slug: "visita-guiada-mit" }));
+    const { rerender } = render(React.createElement(TourPage, { slug: "visita-guiada-mit" }));
+
+    await act(async () => {
+      mockTourQueryResult = {
+        data: mockTour,
+        isLoading: false,
+      };
+      rerender(React.createElement(TourPage, { slug: "visita-guiada-mit" }));
+    });
 
     await act(async () => {
       vi.advanceTimersByTime(150);
     });
 
     expect(screen.getAllByRole("heading", { level: 1, name: /Visita guiada por el MIT/i }).at(-1)).not.toBeNull();
-    expect(HTMLElement.prototype.scrollIntoView).not.toHaveBeenCalled();
+    expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledTimes(1);
     expect(window.location.hash).toBe("#detalles");
   });
 
