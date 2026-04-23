@@ -266,7 +266,7 @@ export default function TourPage({ slug }: { slug: string }) {
     return () => {
       window.clearTimeout(timer);
     };
-  }, [isAuthenticated, reservationIntent.sessionId, reservationIntent.shouldResumeReservation, selectedSessionId]);
+  }, [isAuthenticated, reservationIntent.sessionId, reservationIntent.shouldResumeReservation, selectedSessionId, tour?.id]);
 
   if (isLoading || !tour) {
     return (

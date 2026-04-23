@@ -132,3 +132,4 @@
 - [x] Eliminar o reorganizar la sección "Experiencias destacadas" para que el contenido relevante viva dentro de la experiencia de "Más info" de cada tour.
 - [x] Añadir los enlaces oficiales de Facebook e Instagram de Boston Urban Tours en las superficies públicas adecuadas del sitio.
 - [x] Añadir o actualizar pruebas para cubrir la nueva biografía, la navegación de "Reservar" y "Más info", el nuevo límite de 25 personas, los ajustes de contenido y los enlaces sociales.
+- [x] Corregir la navegación de los CTA públicos para que "Reservar" lleve directo al calendario/reserva y "Más info" abra el contenido descriptivo del tour, en lugar de mandar ambos al mismo destino.
