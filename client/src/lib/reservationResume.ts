@@ -1,11 +1,10 @@
 export function shouldAutoScrollToReservation(params: {
-  isAuthenticated: boolean;
   shouldResumeReservation: boolean;
   hasAutoScrolled: boolean;
   requestedSessionId: number | null;
   selectedSessionId: number | null;
 }) {
-  if (!params.isAuthenticated || !params.shouldResumeReservation || params.hasAutoScrolled) {
+  if (!params.shouldResumeReservation || params.hasAutoScrolled) {
     return false;
   }
 

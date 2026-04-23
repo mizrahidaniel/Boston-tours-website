@@ -9,6 +9,10 @@ const adminDbMocks = vi.hoisted(() => ({
   updateSession: vi.fn(),
 }));
 
+const stripeMocks = vi.hoisted(() => ({
+  checkoutSessionsCreate: vi.fn(),
+}));
+
 vi.mock("./db", async () => {
   const actual = await vi.importActual<typeof import("./db")>("./db");
   return {
@@ -16,6 +20,16 @@ vi.mock("./db", async () => {
     ...adminDbMocks,
   };
 });
+
+vi.mock("./stripe", () => ({
+  getStripeClient: () => ({
+    checkout: {
+      sessions: {
+        create: stripeMocks.checkoutSessionsCreate,
+      },
+    },
+  }),
+}));
 
 import { appRouter } from "./routers";
 
@@ -37,7 +51,9 @@ function createContext(role: AuthenticatedUser["role"]): TrpcContext {
     },
     req: {
       protocol: "https",
-      headers: {},
+      headers: {
+        origin: "https://bostontour-gymiweva.manus.space",
+      },
     } as TrpcContext["req"],
     res: {
       clearCookie: () => undefined,
@@ -51,6 +67,10 @@ describe("admin router permissions", () => {
     adminDbMocks.blockScheduleDates.mockResolvedValue([]);
     adminDbMocks.createSession.mockResolvedValue({ id: 900 });
     adminDbMocks.isScheduleDateBlocked.mockResolvedValue(false);
+    stripeMocks.checkoutSessionsCreate.mockResolvedValue({
+      id: "cs_test_custom_payment",
+      url: "https://checkout.stripe.com/c/pay/cs_test_custom_payment",
+    });
   });
 
   it("rejects dashboard access for non-admin users", async () => {
@@ -58,6 +78,49 @@ describe("admin router permissions", () => {
 
     await expect(caller.admin.dashboard()).rejects.toMatchObject({
       code: "FORBIDDEN",
+    });
+  });
+
+  it("creates a custom Stripe payment link for special admin charges", async () => {
+    const caller = appRouter.createCaller(createContext("admin"));
+
+    const result = await caller.admin.createCustomPaymentLink({
+      amountCents: 27500,
+      description: "Tour privado de día completo",
+      customerEmail: "vip@example.com",
+      customerName: "Cliente VIP",
+    });
+
+    expect(stripeMocks.checkoutSessionsCreate).toHaveBeenCalledWith({
+      mode: "payment",
+      success_url: "https://bostontour-gymiweva.manus.space/admin/resumen?customPayment=success",
+      cancel_url: "https://bostontour-gymiweva.manus.space/admin/resumen?customPayment=cancelled",
+      allow_promotion_codes: false,
+      billing_address_collection: "auto",
+      customer_email: "vip@example.com",
+      line_items: [
+        {
+          quantity: 1,
+          price_data: {
+            currency: "usd",
+            unit_amount: 27500,
+            product_data: {
+              name: "Tour privado de día completo",
+            },
+          },
+        },
+      ],
+      metadata: {
+        created_by_user_id: "7",
+        created_by_name: "Traveler",
+        custom_payment: "true",
+        customer_name: "Cliente VIP",
+        customer_email: "vip@example.com",
+      },
+    });
+    expect(result).toEqual({
+      url: "https://checkout.stripe.com/c/pay/cs_test_custom_payment",
+      paymentReference: "cs_test_custom_payment",
     });
   });
 

@@ -139,10 +139,10 @@ describe("about page experience", () => {
     render(React.createElement(Home));
 
     expect(screen.getByRole("link", { name: "Sobre nosotros" }).getAttribute("href")).toBe("/sobre-nosotros");
-    expect(screen.getByRole("link", { name: /Conocer a Maria Olga/i }).getAttribute("href")).toBe("/sobre-nosotros");
+    expect(screen.getByRole("link", { name: /Conocer a María Olga/i }).getAttribute("href")).toBe("/sobre-nosotros");
   });
 
-  it("renders Maria Olga's contact information on the About Us page", async () => {
+  it("renders Maria Olga's approved profile, contact information, and social links on the About Us page", async () => {
     mockButton();
     mockPublicHeader();
     vi.doMock("@/_core/hooks/useAuth", () => ({
@@ -153,12 +153,16 @@ describe("about page experience", () => {
 
     render(React.createElement(AboutPage));
 
-    expect(screen.getByRole("heading", { name: /Conoce a Maria Olga/i })).not.toBeNull();
-    expect(screen.getByRole("img", { name: /Maria Olga en Boston/i }).getAttribute("src")).toBe("/manus-storage/maria-olga-about_f520718a.jpg");
-    expect(screen.getAllByText(/Maria Olga en Boston/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Contacto actual/i).length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { name: /Conoce a María Olga/i })).not.toBeNull();
+    expect(screen.getByRole("img", { name: /María Olga en Boston/i }).getAttribute("src")).toBe("/manus-storage/maria-olga-about_f520718a.jpg");
+    expect(screen.getAllByText(/María Olga Isaza/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/lleva más de 25 años viviendo en Boston/i)).not.toBeNull();
+    expect(screen.getByText(/Boston, Cambridge y el campus del MIT/i)).not.toBeNull();
+    expect(screen.getAllByText(/Contacto/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/moisaza@gmail.com/i).length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: /Escribir a Maria Olga/i }).getAttribute("href")).toBe("mailto:moisaza@gmail.com");
+    expect(screen.getByRole("link", { name: /Escribir a María Olga/i }).getAttribute("href")).toBe("mailto:moisaza@gmail.com");
+    expect(screen.getByRole("link", { name: /Facebook/i }).getAttribute("href")).toBe("https://www.facebook.com/bostonurbantours");
+    expect(screen.getByRole("link", { name: /Instagram/i }).getAttribute("href")).toBe("https://www.instagram.com/bostonurbantours/");
   });
 
   it("registers the public About Us route in the main app router", async () => {

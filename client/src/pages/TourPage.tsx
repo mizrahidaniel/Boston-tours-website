@@ -242,7 +242,6 @@ export default function TourPage({ slug }: { slug: string }) {
 
   useEffect(() => {
     if (!shouldAutoScrollToReservation({
-      isAuthenticated,
       shouldResumeReservation: reservationIntent.shouldResumeReservation,
       hasAutoScrolled: hasAutoScrolledToReservation.current,
       requestedSessionId: reservationIntent.sessionId,
@@ -303,7 +302,7 @@ export default function TourPage({ slug }: { slug: string }) {
         </a>
 
         <section className="mt-6 grid gap-6 lg:grid-cols-[1.2fr_0.8fr] lg:gap-8">
-          <div className="space-y-6">
+          <div id="detalles" className="space-y-6">
             <div className="overflow-hidden rounded-[2rem] border border-white/70 bg-white shadow-[0_30px_80px_rgba(15,23,42,0.12)]">
               <img src={tour.heroImageUrl} alt={tour.name} className="h-[260px] w-full object-cover sm:h-[320px] md:h-[460px]" />
             </div>
@@ -319,6 +318,14 @@ export default function TourPage({ slug }: { slug: string }) {
               </div>
               <h1 className="text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl md:text-5xl">{tour.name}</h1>
               <p className="max-w-3xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">{tour.fullDescription}</p>
+              <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <Button asChild className="rounded-full px-6">
+                  <a href="#reserva">Reservar</a>
+                </Button>
+                <Button asChild variant="outline" className="rounded-full bg-white px-6">
+                  <a href="#detalles">Más info</a>
+                </Button>
+              </div>
               <div className="grid gap-3 md:grid-cols-3 md:gap-4">
                 <div className="rounded-2xl bg-slate-50 p-4">
                   <div className="flex items-center gap-2 text-sm font-medium text-slate-900"><Clock3 className="h-4 w-4" /> Duración</div>
@@ -479,7 +486,7 @@ export default function TourPage({ slug }: { slug: string }) {
             </section>
           </div>
 
-          <aside ref={reservationSectionRef} id="reserva" className="h-fit scroll-mt-24 rounded-[2rem] border border-black/5 bg-white p-5 shadow-[0_30px_80px_rgba(15,23,42,0.12)] sm:p-6 lg:sticky lg:top-6">
+          <aside ref={reservationSectionRef} id="reserva" className="order-first h-fit scroll-mt-24 rounded-[2rem] border border-black/5 bg-white p-5 shadow-[0_30px_80px_rgba(15,23,42,0.12)] sm:p-6 lg:order-none lg:sticky lg:top-6">
             <div className="flex items-center gap-2 text-sm font-medium text-slate-500">
               <CalendarDays className="h-4 w-4" /> Reserva tu fecha
             </div>
@@ -593,11 +600,15 @@ export default function TourPage({ slug }: { slug: string }) {
                     </div>
                   ))}
                 </div>
-                <p className="mt-3 text-xs leading-5 text-slate-500">
+                  <p className="mt-3 text-xs leading-5 text-slate-500">
                   {selectedSession
                     ? `Grupo actual: ${attendeeSummary}. Puedes reservar hasta ${maxSelectableAttendees} asistentes para esta salida.`
                     : `Prepara tu grupo antes de elegir horario. Admitimos hasta ${MAX_BOOKING_ATTENDEES} asistentes por reserva online.`}
                 </p>
+                <p className="mt-2 text-xs leading-5 text-slate-500">
+                  Si necesitas un recorrido privado, un tour de día completo o un cobro especial, también podemos prepararlo desde administración con un enlace de pago independiente.
+                </p>
+
               </div>
               <div>
                 <label htmlFor="customerName" className="text-sm font-medium text-slate-700">Nombre para la reserva</label>

@@ -231,9 +231,15 @@ export default function AdminPage({ section }: AdminPageProps) {
   const [newSessionTourId, setNewSessionTourId] = useState<string>("");
   const [newSessionStart, setNewSessionStart] = useState("");
   const [newSessionEnd, setNewSessionEnd] = useState("");
-  const [newSessionCapacity, setNewSessionCapacity] = useState("12");
+  const [newSessionCapacity, setNewSessionCapacity] = useState("25");
   const [newSessionPriceOverride, setNewSessionPriceOverride] = useState("");
   const [newSessionMeetingPoint, setNewSessionMeetingPoint] = useState("");
+  const [customPaymentAmount, setCustomPaymentAmount] = useState("");
+  const [customPaymentDescription, setCustomPaymentDescription] = useState("Tour privado o cobro especial");
+  const [customPaymentEmail, setCustomPaymentEmail] = useState("");
+  const [customPaymentName, setCustomPaymentName] = useState("");
+  const [generatedCustomPaymentUrl, setGeneratedCustomPaymentUrl] = useState<string | null>(null);
+  const [generatedCustomPaymentReference, setGeneratedCustomPaymentReference] = useState<string | null>(null);
 
   const calendarModel = useMemo(
     () =>
@@ -362,6 +368,17 @@ export default function AdminPage({ section }: AdminPageProps) {
     },
     onError: error => {
       toast.error(error.message || "No se pudo resolver la solicitud.");
+    },
+  });
+
+  const customPaymentLinkMutation = trpc.admin.createCustomPaymentLink.useMutation({
+    onSuccess: result => {
+      setGeneratedCustomPaymentUrl(result.url);
+      setGeneratedCustomPaymentReference(result.paymentReference);
+      toast.success("Enlace de pago creado correctamente.");
+    },
+    onError: error => {
+      toast.error(error.message || "No se pudo crear el enlace de pago.");
     },
   });
 
@@ -601,6 +618,112 @@ export default function AdminPage({ section }: AdminPageProps) {
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Cobro personalizado</CardTitle>
+          <CardDescription>
+            Genera un enlace de Stripe para un tour privado, una tarifa especial o un recorrido de día completo y compártelo directamente con el cliente.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <form
+            className="grid gap-4 lg:grid-cols-2"
+            onSubmit={async event => {
+              event.preventDefault();
+              const amountCents = Math.round(Number(customPaymentAmount) * 100);
+              if (!Number.isFinite(amountCents) || amountCents < 50) {
+                toast.error("Indica un importe válido de al menos 0.50 USD.");
+                return;
+              }
+
+              await customPaymentLinkMutation.mutateAsync({
+                amountCents,
+                description: customPaymentDescription.trim(),
+                customerEmail: customPaymentEmail.trim(),
+                customerName: customPaymentName.trim(),
+              });
+            }}
+          >
+            <div className="grid gap-2">
+              <Label htmlFor="custom-payment-amount">Importe (USD)</Label>
+              <Input
+                id="custom-payment-amount"
+                inputMode="decimal"
+                placeholder="350"
+                value={customPaymentAmount}
+                onChange={event => setCustomPaymentAmount(event.target.value)}
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="custom-payment-description">Concepto</Label>
+              <Input
+                id="custom-payment-description"
+                placeholder="Tour privado de día completo"
+                value={customPaymentDescription}
+                onChange={event => setCustomPaymentDescription(event.target.value)}
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="custom-payment-name">Nombre del cliente (opcional)</Label>
+              <Input
+                id="custom-payment-name"
+                placeholder="Nombre del cliente"
+                value={customPaymentName}
+                onChange={event => setCustomPaymentName(event.target.value)}
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="custom-payment-email">Email del cliente (opcional)</Label>
+              <Input
+                id="custom-payment-email"
+                type="email"
+                placeholder="cliente@email.com"
+                value={customPaymentEmail}
+                onChange={event => setCustomPaymentEmail(event.target.value)}
+              />
+            </div>
+            <div className="lg:col-span-2 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <Button type="submit" disabled={customPaymentLinkMutation.isPending}>
+                {customPaymentLinkMutation.isPending ? "Creando enlace…" : "Generar enlace de pago"}
+              </Button>
+              {generatedCustomPaymentUrl ? (
+                <Button type="button" variant="outline" onClick={() => window.open(generatedCustomPaymentUrl, "_blank", "noopener,noreferrer")}>
+                  Abrir enlace
+                </Button>
+              ) : null}
+            </div>
+          </form>
+          <p className="text-sm leading-6 text-muted-foreground">
+            Stripe puede mostrar la opción <strong>Link</strong> dentro del checkout si el cliente ya usa esa función. Ese comportamiento pertenece a Stripe y no puede renombrarse desde el sitio, pero el enlace seguirá siendo tuyo y el cobro se procesará en el mismo checkout seguro.
+          </p>
+          {generatedCustomPaymentUrl ? (
+            <div className="rounded-2xl border bg-muted/30 p-4 text-sm text-foreground">
+              <p className="font-medium">Enlace listo para compartir</p>
+              <p className="mt-2 break-all text-muted-foreground">{generatedCustomPaymentUrl}</p>
+              {generatedCustomPaymentReference ? (
+                <p className="mt-2 text-xs uppercase tracking-[0.18em] text-muted-foreground">Referencia Stripe: {generatedCustomPaymentReference}</p>
+              ) : null}
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(generatedCustomPaymentUrl);
+                    toast.success("Enlace copiado al portapapeles.");
+                  }}
+                >
+                  Copiar enlace
+                </Button>
+                <Button type="button" size="sm" onClick={() => window.open(generatedCustomPaymentUrl, "_blank", "noopener,noreferrer")}>
+                  Abrir checkout
+                </Button>
+              </div>
+            </div>
+          ) : null}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

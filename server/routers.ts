@@ -708,6 +708,58 @@ export const appRouter = router({
         cancellations,
       };
     }),
+    createCustomPaymentLink: adminProcedure
+      .input(
+        z.object({
+          amountCents: z.number().int().min(50).max(500000),
+          description: z.string().trim().min(3).max(160),
+          customerEmail: z.string().trim().email().max(320).optional().or(z.literal("")),
+          customerName: z.string().trim().max(120).optional().or(z.literal("")),
+        }),
+      )
+      .mutation(async ({ ctx, input }) => {
+        const stripe = getStripeClient();
+        const origin = getOrigin(ctx.req);
+        const checkoutSession = await stripe.checkout.sessions.create({
+          mode: "payment",
+          success_url: `${origin}/admin/resumen?customPayment=success`,
+          cancel_url: `${origin}/admin/resumen?customPayment=cancelled`,
+          allow_promotion_codes: false,
+          billing_address_collection: "auto",
+          customer_email: input.customerEmail || undefined,
+          line_items: [
+            {
+              quantity: 1,
+              price_data: {
+                currency: "usd",
+                unit_amount: input.amountCents,
+                product_data: {
+                  name: input.description,
+                },
+              },
+            },
+          ],
+          metadata: {
+            created_by_user_id: String(ctx.user.id),
+            created_by_name: ctx.user.name || "Administrador",
+            custom_payment: "true",
+            customer_name: input.customerName || "",
+            customer_email: input.customerEmail || "",
+          },
+        });
+
+        if (!checkoutSession.url) {
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "Stripe no devolvió una URL válida para el cobro personalizado.",
+          });
+        }
+
+        return {
+          url: checkoutSession.url,
+          paymentReference: checkoutSession.id,
+        };
+      }),
     createSession: adminProcedure
       .input(sessionInputSchema)
       .mutation(async ({ ctx, input }) => {

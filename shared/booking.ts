@@ -4,7 +4,7 @@ export type BookingParty = {
   babies: number;
 };
 
-export const MAX_BOOKING_ATTENDEES = 10;
+export const MAX_BOOKING_ATTENDEES = 25;
 export const MIN_PARTICIPANTS_NOTICE =
   "Nota: Si el número de participantes registrados es inferior a 3, nos reservamos el derecho de cancelar la salida.";
 

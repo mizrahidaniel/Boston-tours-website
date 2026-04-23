@@ -118,8 +118,17 @@
 - [x] Crear una página "About Us" / "Sobre nosotros" para Boston Urban Tours con la información actualmente disponible de Maria Olga y enlazarla desde la navegación principal.
 - [x] Usar provisionalmente `moisaza@gmail.com` como email de contacto de Maria Olga en la nueva página y en las superficies relacionadas que correspondan.
 - [x] Añadir o actualizar pruebas para validar la nueva ruta, la navegación y la presencia del contenido actualmente visible de Maria Olga.
-- [ ] Ampliar la página "Sobre nosotros" con una biografía o descripción aprobada por el usuario para Maria Olga cuando ese contenido esté disponible.
+- [x] Ampliar la página "Sobre nosotros" con una biografía o descripción aprobada por el usuario para Maria Olga cuando ese contenido esté disponible.
 - [x] Quitar de la página "Sobre nosotros" cualquier mención a que el email de Maria Olga sea temporal o vaya a cambiar, y presentarlo como un dato de contacto normal.
 - [x] Añadir la foto proporcionada de Maria Olga a la página "Sobre nosotros" usando el flujo correcto de activos estáticos del proyecto.
 - [x] Crear y aplicar un favicon basado en la imagen del logo actual del sitio, adaptado al formato de favicon.
 - [x] Añadir o actualizar pruebas para validar la presencia de la foto de Maria Olga y el favicon en la experiencia pública.
+- [x] Actualizar la página "Sobre nosotros" con la biografía completa aprobada por Maria Olga, manteniendo su foto y datos de contacto.
+- [x] Mejorar la experiencia móvil de cada tour con dos acciones claras: un botón "Reservar" que lleve directamente al calendario/reserva y un botón "Más info" que lleve al contenido descriptivo y las fotos.
+- [x] Aumentar el límite de reserva para grupos hasta 25 personas y validar que la UI y la lógica de reserva lo permitan.
+- [x] Revisar el flujo de pago para aclarar el comportamiento de Stripe Link y determinar qué parte puede o no personalizarse dentro del checkout actual; se añadió copy explicativa y se confirmó que Link no puede renombrarse desde el sitio.
+- [x] Añadir una opción práctica para cobros personalizados o enlaces de pago de importes especiales para tours privados o de día completo, si encaja con la integración actual de Stripe.
+- [x] Corregir el contenido del tour de Boston para indicar que la visita llega hasta Quincy Market y no hasta el North End.
+- [x] Eliminar o reorganizar la sección "Experiencias destacadas" para que el contenido relevante viva dentro de la experiencia de "Más info" de cada tour.
+- [x] Añadir los enlaces oficiales de Facebook e Instagram de Boston Urban Tours en las superficies públicas adecuadas del sitio.
+- [x] Añadir o actualizar pruebas para cubrir la nueva biografía, la navegación de "Reservar" y "Más info", el nuevo límite de 25 personas, los ajustes de contenido y los enlaces sociales.

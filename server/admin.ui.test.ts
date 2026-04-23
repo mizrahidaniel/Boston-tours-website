@@ -9,6 +9,7 @@ const mockCancelDatesMutateAsync = vi.fn();
 const mockCancelSessionMutateAsync = vi.fn();
 const mockResolveCancellationMutateAsync = vi.fn();
 const mockCreateSessionMutateAsync = vi.fn();
+const mockCreateCustomPaymentLinkMutateAsync = vi.fn();
 const mockDashboardRefetch = vi.fn();
 const mockToursRefetch = vi.fn();
 const mockScrollIntoView = vi.fn();
@@ -239,6 +240,12 @@ vi.mock("@/lib/trpc", () => ({
           mutateAsync: mockCreateSessionMutateAsync,
         }),
       },
+      createCustomPaymentLink: {
+        useMutation: () => ({
+          isPending: false,
+          mutateAsync: mockCreateCustomPaymentLinkMutateAsync,
+        }),
+      },
       cancelSession: {
         useMutation: () => ({
           isPending: false,
@@ -324,6 +331,10 @@ describe("AdminPage redesigned workflow", () => {
     mockCancelSessionMutateAsync.mockResolvedValue({ id: 101, status: "canceled" });
     mockResolveCancellationMutateAsync.mockResolvedValue({ approved: true });
     mockCreateSessionMutateAsync.mockResolvedValue({ id: 900, startsAtUtcMs: Date.parse("2026-04-22T14:00:00.000Z") });
+    mockCreateCustomPaymentLinkMutateAsync.mockResolvedValue({
+      url: "https://checkout.stripe.com/c/pay/cs_test_custom",
+      paymentReference: "cs_test_custom",
+    });
   });
 
   it("passes distinct sidebar destinations and persistent return links to the layout", () => {
@@ -335,6 +346,23 @@ describe("AdminPage redesigned workflow", () => {
     expect(screen.getAllByRole("link", { name: "Salidas" }).some(link => link.getAttribute("href") === "/admin/salidas")).toBe(true);
     expect(screen.getAllByRole("link", { name: "Reservas" }).some(link => link.getAttribute("href") === "/admin/reservas")).toBe(true);
     expect(screen.getAllByRole("link", { name: "Cancelaciones" }).some(link => link.getAttribute("href") === "/admin/cancelaciones")).toBe(true);
+  });
+
+  it("creates a custom Stripe payment link from the summary view", async () => {
+    render(h(AdminPage, { section: "resumen" }));
+
+    fireEvent.change(screen.getByLabelText(/Importe \(USD\)/i), { target: { value: "480" } });
+    fireEvent.change(screen.getByLabelText(/Concepto/i), { target: { value: "Tour privado de día completo" } });
+    fireEvent.change(screen.getByLabelText(/Nombre del cliente/i), { target: { value: "Cliente VIP" } });
+    fireEvent.change(screen.getByLabelText(/Email del cliente/i), { target: { value: "vip@example.com" } });
+    fireEvent.submit(screen.getByRole("button", { name: /Generar enlace de pago/i }).closest("form") as HTMLFormElement);
+
+    expect(mockCreateCustomPaymentLinkMutateAsync).toHaveBeenCalledWith({
+      amountCents: 48000,
+      description: "Tour privado de día completo",
+      customerEmail: "vip@example.com",
+      customerName: "Cliente VIP",
+    });
   });
 
   it("lets admins select a date, drill into that day's tours and bookings, and cancel multiple dates", async () => {

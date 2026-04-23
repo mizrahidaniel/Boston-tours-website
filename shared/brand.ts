@@ -9,3 +9,5 @@ export const BRAND_CONTACT_NAME = "Maria Olga Isaza";
 export const BRAND_CONTACT_PHONE_DISPLAY = "(617) 901-3685";
 export const BRAND_CONTACT_PHONE_LINK = "tel:+16179013685";
 export const BRAND_CONTACT_WHATSAPP_LINK = "https://wa.me/16179013685";
+export const BRAND_FACEBOOK_URL = "https://www.facebook.com/bostonurbantours";
+export const BRAND_INSTAGRAM_URL = "https://www.instagram.com/bostonurbantours/";

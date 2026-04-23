@@ -11,6 +11,8 @@ import {
   Clock3,
   Compass,
   CreditCard,
+  Facebook,
+  Instagram,
   Loader2,
   MapPin,
   ShieldCheck,
@@ -18,6 +20,7 @@ import {
   Star,
   Users,
 } from "lucide-react";
+import { BRAND_FACEBOOK_URL, BRAND_INSTAGRAM_URL } from "../../../shared/brand";
 
 function formatPrice(cents: number, currency: string) {
   return new Intl.NumberFormat("es-ES", {
@@ -33,6 +36,14 @@ function formatDuration(minutes: number) {
   if (!hours) return `${remaining} min`;
   if (!remaining) return `${hours} h`;
   return `${hours} h ${remaining} min`;
+}
+
+function buildReserveHref(slug: string) {
+  return `/tour/${slug}?intent=reserve#reserva`;
+}
+
+function buildDetailsHref(slug: string) {
+  return `/tour/${slug}#detalles`;
 }
 
 export default function Home() {
@@ -80,27 +91,27 @@ export default function Home() {
                 Descubre Boston con recorridos pensados para viajeros hispanohablantes.
               </h1>
               <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-600 md:text-xl">
-                Reserva en línea el tour guiado del MIT o la visita esencial por Boston. Consulta fechas disponibles, paga de forma segura y gestiona tus reservas desde tu cuenta.
+                Reserva en línea el tour guiado del MIT o la visita esencial por Boston. Si quieres ir directo al calendario, ahora puedes hacerlo sin pasar antes por toda la descripción.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <Button asChild size="lg" className="rounded-full px-7">
-                  <a href="#tours">Explorar tours</a>
+                  <a href={featuredTours[0] ? buildReserveHref(featuredTours[0].slug) : "#tours"}>Reservar ahora</a>
                 </Button>
                 <Button asChild variant="outline" size="lg" className="rounded-full px-7 bg-white/70">
-                  <a href="/cuenta">Gestionar mi reserva</a>
+                  <a href="#tours">Más info de los tours</a>
                 </Button>
                 <Button asChild variant="ghost" size="lg" className="rounded-full px-7 text-slate-700 hover:bg-white/60 hover:text-slate-950">
-                  <a href="/sobre-nosotros">Conocer a Maria Olga</a>
+                  <a href="/sobre-nosotros">Conocer a María Olga</a>
                 </Button>
               </div>
               <div className="mt-10 grid gap-4 sm:grid-cols-3">
                 <div className="rounded-[1.5rem] border border-white/70 bg-white/90 p-5 shadow-[0_18px_48px_rgba(15,23,42,0.08)]">
                   <div className="flex items-center gap-2 text-sm font-medium text-slate-800"><Compass className="h-4 w-4" /> Dos tours iniciales</div>
-                  <p className="mt-3 text-sm leading-6 text-slate-600">MIT y Boston histórico, con estructura lista para añadir nuevas rutas.</p>
+                  <p className="mt-3 text-sm leading-6 text-slate-600">MIT y Boston histórico, con recorridos listos para reservar o ampliar con más información.</p>
                 </div>
                 <div className="rounded-[1.5rem] border border-white/70 bg-white/90 p-5 shadow-[0_18px_48px_rgba(15,23,42,0.08)]">
                   <div className="flex items-center gap-2 text-sm font-medium text-slate-800"><CreditCard className="h-4 w-4" /> Pago seguro</div>
-                  <p className="mt-3 text-sm leading-6 text-slate-600">La reserva se confirma tras el pago, con control de cupos en tiempo real.</p>
+                  <p className="mt-3 text-sm leading-6 text-slate-600">La reserva se confirma tras el pago, con control de cupos en tiempo real y soporte para promociones.</p>
                 </div>
                 <div className="rounded-[1.5rem] border border-white/70 bg-white/90 p-5 shadow-[0_18px_48px_rgba(15,23,42,0.08)]">
                   <div className="flex items-center gap-2 text-sm font-medium text-slate-800"><ShieldCheck className="h-4 w-4" /> Política clara</div>
@@ -131,9 +142,14 @@ export default function Home() {
                       <div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-sky-600" /> {tour.meetingPoint}</div>
                       <div className="flex items-center gap-2"><Users className="h-4 w-4 text-sky-600" /> Desde {formatPrice(tour.basePriceCents, tour.currency)} por persona</div>
                     </div>
-                    <Button asChild className="w-full rounded-full">
-                      <a href={`/tour/${tour.slug}`}>Ver fechas y reservar</a>
-                    </Button>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Button asChild className="w-full rounded-full">
+                        <a href={buildReserveHref(tour.slug)}>Reservar</a>
+                      </Button>
+                      <Button asChild variant="outline" className="w-full rounded-full bg-white">
+                        <a href={buildDetailsHref(tour.slug)}>Más info</a>
+                      </Button>
+                    </div>
                   </div>
                 </article>
               ))}
@@ -145,18 +161,18 @@ export default function Home() {
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
               <span className="inline-flex rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-sky-800">
-                Experiencias destacadas
+                Tours disponibles
               </span>
-              <h2 className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">Dos maneras de vivir Boston en español</h2>
+              <h2 className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">Elige si quieres reservar ya o explorar cada recorrido con calma.</h2>
             </div>
             <p className="max-w-2xl text-slate-600">
-              El catálogo se ha diseñado para crecer con nuevos recorridos. Cada ficha de tour incluye descripción, calendario, precio, capacidad y gestión completa de reservas.
+              Cada ficha separa dos caminos: <strong>Reservar</strong> te lleva directo al calendario y <strong>Más info</strong> abre la descripción, las fotos y el detalle del recorrido.
             </p>
           </div>
 
           <div className="mt-8 grid gap-6 xl:grid-cols-2">
             {featuredTours.map(tour => (
-              <article key={tour.id} className="grid gap-4 overflow-hidden rounded-[2rem] border border-black/5 bg-white p-4 shadow-[0_22px_70px_rgba(15,23,42,0.08)] md:gap-6 md:p-5 md:grid-cols-[0.9fr_1.1fr]">
+              <article key={tour.id} className="grid gap-4 overflow-hidden rounded-[2rem] border border-black/5 bg-white p-4 shadow-[0_22px_70px_rgba(15,23,42,0.08)] md:grid-cols-[0.9fr_1.1fr] md:gap-6 md:p-5">
                 <img
                   src={tour.heroImageUrl}
                   alt={tour.name}
@@ -173,21 +189,28 @@ export default function Home() {
                       </span>
                     </div>
                     <h3 className="mt-4 text-[1.9rem] font-semibold leading-tight text-slate-950 sm:text-3xl">{tour.name}</h3>
-                    <p className="mt-4 text-[0.98rem] leading-7 text-slate-600 sm:text-base sm:leading-8">{tour.fullDescription}</p>
+                    <p className="mt-4 text-[0.98rem] leading-7 text-slate-600 sm:text-base sm:leading-8">{tour.shortDescription}</p>
                   </div>
                   <ul className="grid gap-3 text-sm text-slate-600 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
                     {tour.highlights.slice(0, 4).map((item: string) => (
                       <li key={item} className="rounded-2xl bg-slate-50 px-4 py-3">{item}</li>
                     ))}
                   </ul>
-                  <div className="flex flex-col gap-4 border-t border-slate-100 pt-2 sm:flex-row sm:items-center sm:justify-between sm:pt-0 sm:border-t-0">
-                    <div>
-                      <p className="text-sm uppercase tracking-[0.16em] text-slate-400">Precio base</p>
-                      <p className="mt-1 text-2xl font-semibold text-slate-950">{formatPrice(tour.basePriceCents, tour.currency)}</p>
+                  <div className="border-t border-slate-100 pt-4">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <p className="text-sm uppercase tracking-[0.16em] text-slate-400">Precio base</p>
+                        <p className="mt-1 text-2xl font-semibold text-slate-950">{formatPrice(tour.basePriceCents, tour.currency)}</p>
+                      </div>
+                      <div className="grid w-full gap-3 sm:w-auto sm:min-w-[240px]">
+                        <Button asChild className="w-full rounded-full px-6">
+                          <a href={buildReserveHref(tour.slug)}>Reservar <ArrowRight className="ml-2 h-4 w-4" /></a>
+                        </Button>
+                        <Button asChild variant="outline" className="w-full rounded-full px-6 bg-white">
+                          <a href={buildDetailsHref(tour.slug)}>Más info</a>
+                        </Button>
+                      </div>
                     </div>
-                    <Button asChild className="w-full rounded-full px-6 sm:w-auto">
-                      <a href={`/tour/${tour.slug}`}>Abrir calendario <ArrowRight className="ml-2 h-4 w-4" /></a>
-                    </Button>
                   </div>
                 </div>
               </article>
@@ -205,12 +228,12 @@ export default function Home() {
                 <h2 className="mt-4 text-3xl font-semibold tracking-tight">Un flujo simple, claro y listo para crecer.</h2>
               </div>
               <div className="rounded-[1.6rem] bg-white/5 p-5">
-                <div className="flex items-center gap-2 text-sm font-medium text-white"><Sparkles className="h-4 w-4" /> 1. Explora</div>
-                <p className="mt-3 text-sm leading-7 text-white/70">Consulta tours, puntos de interés, duración, imágenes y detalles clave sin necesidad de registrarte.</p>
+                <div className="flex items-center gap-2 text-sm font-medium text-white"><Sparkles className="h-4 w-4" /> 1. Elige tu camino</div>
+                <p className="mt-3 text-sm leading-7 text-white/70">Puedes entrar por “Reservar” para ir directo al calendario o abrir “Más info” si prefieres ver fotos, itinerario y detalles antes.</p>
               </div>
               <div className="rounded-[1.6rem] bg-white/5 p-5">
                 <div className="flex items-center gap-2 text-sm font-medium text-white"><CalendarDays className="h-4 w-4" /> 2. Elige fecha</div>
-                <p className="mt-3 text-sm leading-7 text-white/70">Cada tour muestra un calendario con salidas programadas y disponibilidad en tiempo real.</p>
+                <p className="mt-3 text-sm leading-7 text-white/70">Cada tour muestra un calendario con salidas programadas y disponibilidad en tiempo real para grupos de hasta 25 personas por reserva.</p>
               </div>
               <div className="rounded-[1.6rem] bg-white/5 p-5">
                 <div className="flex items-center gap-2 text-sm font-medium text-white"><CreditCard className="h-4 w-4" /> 3. Reserva</div>
@@ -272,12 +295,30 @@ export default function Home() {
                 </span>
                 <h2 className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">Planifica tu visita a Boston con una experiencia cuidada de principio a fin.</h2>
                 <p className="mt-4 max-w-3xl text-lg leading-8 text-slate-600">
-                  Navega libremente, crea tu cuenta solo cuando quieras reservar y accede después a cancelaciones, reembolsos y seguimiento de reservas desde una sola plataforma.
+                  Reserva online, accede a tu cuenta para gestionar cambios y sigue a Boston Urban Tours en redes para novedades, fotos y próximas experiencias.
                 </p>
+                <div className="mt-6 flex flex-wrap gap-3">
+                  <a
+                    href={BRAND_FACEBOOK_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                  >
+                    <Facebook className="h-4 w-4" /> Facebook
+                  </a>
+                  <a
+                    href={BRAND_INSTAGRAM_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                  >
+                    <Instagram className="h-4 w-4" /> Instagram
+                  </a>
+                </div>
               </div>
               <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
                 <Button asChild size="lg" className="rounded-full px-7">
-                  <a href={featuredTours[0] ? `/tour/${featuredTours[0].slug}` : "/"}>Reservar ahora</a>
+                  <a href={featuredTours[0] ? buildReserveHref(featuredTours[0].slug) : "/"}>Reservar ahora</a>
                 </Button>
                 <Button asChild variant="outline" size="lg" className="rounded-full px-7">
                   <a href="/cuenta">Entrar en mi cuenta</a>

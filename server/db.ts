@@ -96,21 +96,21 @@ const seededTours: SeededTour[] = [
       {
         startsAtUtcMs: buildFutureUtcMs(2, 19, 0),
         endsAtUtcMs: buildFutureUtcMs(2, 20, 30),
-        maxAttendees: 18,
+        maxAttendees: 25,
         bookedAttendees: 0,
         status: "scheduled"
       },
       {
         startsAtUtcMs: buildFutureUtcMs(4, 19, 0),
         endsAtUtcMs: buildFutureUtcMs(4, 20, 30),
-        maxAttendees: 18,
+        maxAttendees: 25,
         bookedAttendees: 0,
         status: "scheduled"
       },
       {
         startsAtUtcMs: buildFutureUtcMs(9, 19, 0),
         endsAtUtcMs: buildFutureUtcMs(9, 20, 30),
-        maxAttendees: 18,
+        maxAttendees: 25,
         bookedAttendees: 0,
         status: "scheduled"
       }
@@ -120,9 +120,9 @@ const seededTours: SeededTour[] = [
     slug: "visita-guiada-boston",
     name: "Visita guiada por Boston",
     shortDescription:
-      "Descubre en español monumentos, barrios históricos y rincones esenciales de Boston desde la Biblioteca Pública hasta North End.",
+      "Descubre en español monumentos, barrios históricos y rincones esenciales de Boston desde la Biblioteca Pública hasta Quincy Market.",
     fullDescription:
-      "Conoce la capital de Massachusetts en un recorrido a pie por sus escenarios más emblemáticos. Empezaremos en la Biblioteca Pública de Boston y Copley Square, donde repasaremos el impacto del atentado de la maratón de 2013. Después pasearemos por Commonwealth Avenue y el Jardín Público de Boston, con su lago central y la isla Duck, antes de adentrarnos en Beacon Hill y sus casas de ladrillo rojo. La ruta continúa por el Freedom Trail, la Casa del Estado de Massachusetts y la Old South Meeting House, y termina en North End y el Paul Revere Mall tras dos horas y media de historia, arquitectura y vida de barrio.",
+      "Conoce la capital de Massachusetts en un recorrido a pie por sus escenarios más emblemáticos. Empezaremos en la Biblioteca Pública de Boston y Copley Square, donde repasaremos el impacto del atentado de la maratón de 2013. Después pasearemos por Commonwealth Avenue y el Jardín Público de Boston, con su lago central y la isla Duck, antes de adentrarnos en Beacon Hill y sus casas de ladrillo rojo. La ruta continúa por el Freedom Trail, la Casa del Estado de Massachusetts y la Old South Meeting House, y culmina en Quincy Market y Faneuil Hall tras dos horas y media de historia, arquitectura y vida de barrio.",
     heroImageUrl:
       "https://d2xsxph8kpxj0f.cloudfront.net/310419663030344068/gymiWeVaJhvwAMKZVf3fG5/boston-hero_b6852107.jpg",
     galleryJson: JSON.stringify([
@@ -140,7 +140,7 @@ const seededTours: SeededTour[] = [
       "Beacon Hill",
       "Freedom Trail",
       "Casa del Estado de Massachusetts",
-      "North End y Paul Revere Mall"
+      "Quincy Market y Faneuil Hall"
     ]),
     itineraryJson: JSON.stringify([
       "Biblioteca Pública de Boston",
@@ -151,15 +151,15 @@ const seededTours: SeededTour[] = [
       "Freedom Trail",
       "Massachusetts State House",
       "Old South Meeting House",
-      "North End",
-      "Paul Revere Mall"
+      "Quincy Market",
+      "Faneuil Hall"
     ]),
     durationMinutes: 150,
     basePriceCents: 5000,
     currency: "USD",
     language: "es",
     meetingPoint: "Biblioteca Pública de Boston",
-    endingPoint: "Paul Revere Mall",
+    endingPoint: "Quincy Market",
     bookingCutoffHours: 3,
     freeCancellationHours: 24,
     sourceUrl: "https://www.civitatis.com/es/boston/visita-guiada-boston/",
@@ -171,21 +171,21 @@ const seededTours: SeededTour[] = [
       {
         startsAtUtcMs: buildFutureUtcMs(1, 13, 45),
         endsAtUtcMs: buildFutureUtcMs(1, 16, 15),
-        maxAttendees: 20,
+        maxAttendees: 25,
         bookedAttendees: 0,
         status: "scheduled"
       },
       {
         startsAtUtcMs: buildFutureUtcMs(3, 13, 45),
         endsAtUtcMs: buildFutureUtcMs(3, 16, 15),
-        maxAttendees: 20,
+        maxAttendees: 25,
         bookedAttendees: 0,
         status: "scheduled"
       },
       {
         startsAtUtcMs: buildFutureUtcMs(8, 13, 45),
         endsAtUtcMs: buildFutureUtcMs(8, 16, 15),
-        maxAttendees: 20,
+        maxAttendees: 25,
         bookedAttendees: 0,
         status: "scheduled"
       }

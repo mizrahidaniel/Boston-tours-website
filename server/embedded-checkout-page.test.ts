@@ -88,6 +88,13 @@ describe("EmbeddedCheckoutPage", () => {
     const { default: EmbeddedCheckoutPage } = await import("../client/src/pages/EmbeddedCheckoutPage");
     const { unmount } = render(React.createElement(EmbeddedCheckoutPage, { bookingReference: "BOS-ABC123" }));
 
+    expect(
+      screen.getAllByText((_, element) => {
+        if (element?.tagName !== "P") return false;
+        return element.textContent?.includes("Stripe puede mostrar la opción Link") ?? false;
+      }).length,
+    ).toBeGreaterThan(0);
+
     await waitFor(() => expect(loadStripeMock).toHaveBeenCalledWith("pk_live_test_123"));
     await waitFor(() => expect(createEmbeddedCheckoutPageMock).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(mountMock).toHaveBeenCalledTimes(1));

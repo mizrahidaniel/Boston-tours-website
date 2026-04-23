@@ -108,9 +108,14 @@ export default function EmbeddedCheckoutPage({ bookingReference }: EmbeddedCheck
             <div className="mt-6 rounded-3xl bg-slate-50 p-5 text-sm text-slate-600">
               <div className="flex items-start gap-3">
                 <ShieldCheck className="mt-0.5 h-5 w-5 text-emerald-600" />
-                <p>
-                  El formulario está protegido por Stripe. Boston Urban Tours no almacena datos de tarjeta en el sitio.
-                </p>
+                <div className="space-y-2">
+                  <p>
+                    El formulario está protegido por Stripe. Boston Urban Tours no almacena datos de tarjeta en el sitio.
+                  </p>
+                  <p>
+                    En algunos casos Stripe puede mostrar la opción <strong>Link</strong> o pedir un código de verificación si el cliente ya usa esa función. Sigue siendo parte del mismo checkout seguro.
+                  </p>
+                </div>
               </div>
             </div>
 
