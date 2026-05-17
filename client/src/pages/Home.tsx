@@ -9,13 +9,11 @@ import {
   ArrowRight,
   CalendarDays,
   Clock3,
-  Compass,
   CreditCard,
   Facebook,
   Instagram,
   Loader2,
   MapPin,
-  ShieldCheck,
   Sparkles,
   Star,
   Users,
@@ -82,49 +80,21 @@ export default function Home() {
       <main>
         <section className="relative overflow-hidden pb-16 pt-12 md:pb-24 md:pt-18">
           <div className="absolute inset-x-0 top-0 -z-10 h-[34rem] bg-[radial-gradient(circle_at_top_left,rgba(14,165,233,0.18),transparent_40%),radial-gradient(circle_at_top_right,rgba(245,158,11,0.2),transparent_36%),linear-gradient(180deg,rgba(255,255,255,0.95),rgba(255,255,255,0))]" />
-          <div className="container grid gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
-            <div>
+          <div className="container">
+            <div className="mx-auto max-w-5xl text-center">
               <span className="inline-flex rounded-full bg-white/80 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-700 shadow-sm ring-1 ring-black/5">
                 Tours guiados en español por Boston
               </span>
-              <h1 className="mt-6 max-w-4xl text-5xl font-semibold tracking-tight text-slate-950 md:text-7xl">
+              <h1 className="mt-6 text-center text-5xl font-semibold tracking-tight text-slate-950 md:text-7xl">
                 Descubre Boston con recorridos pensados para viajeros hispanohablantes.
               </h1>
-              <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-600 md:text-xl">
-                Reserva en línea el tour guiado del MIT o la visita esencial por Boston. Si quieres ir directo al calendario, ahora puedes hacerlo sin pasar antes por toda la descripción.
-              </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                <Button asChild size="lg" className="rounded-full px-7">
-                  <a href={featuredTours[0] ? buildReserveHref(featuredTours[0].slug) : "#tours"}>Reservar ahora</a>
-                </Button>
-                <Button asChild variant="outline" size="lg" className="rounded-full px-7 bg-white/70">
-                  <a href="#tours">Más info de los tours</a>
-                </Button>
-                <Button asChild variant="ghost" size="lg" className="rounded-full px-7 text-slate-700 hover:bg-white/60 hover:text-slate-950">
-                  <a href="/sobre-nosotros">Conocer a María Olga</a>
-                </Button>
-              </div>
-              <div className="mt-10 grid gap-4 sm:grid-cols-3">
-                <div className="rounded-[1.5rem] border border-white/70 bg-white/90 p-5 shadow-[0_18px_48px_rgba(15,23,42,0.08)]">
-                  <div className="flex items-center gap-2 text-sm font-medium text-slate-800"><Compass className="h-4 w-4" /> Dos tours iniciales</div>
-                  <p className="mt-3 text-sm leading-6 text-slate-600">MIT y Boston histórico, con recorridos listos para reservar o ampliar con más información.</p>
-                </div>
-                <div className="rounded-[1.5rem] border border-white/70 bg-white/90 p-5 shadow-[0_18px_48px_rgba(15,23,42,0.08)]">
-                  <div className="flex items-center gap-2 text-sm font-medium text-slate-800"><CreditCard className="h-4 w-4" /> Pago seguro</div>
-                  <p className="mt-3 text-sm leading-6 text-slate-600">La reserva se confirma tras el pago, con control de cupos en tiempo real y soporte para promociones.</p>
-                </div>
-                <div className="rounded-[1.5rem] border border-white/70 bg-white/90 p-5 shadow-[0_18px_48px_rgba(15,23,42,0.08)]">
-                  <div className="flex items-center gap-2 text-sm font-medium text-slate-800"><ShieldCheck className="h-4 w-4" /> Política clara</div>
-                  <p className="mt-3 text-sm leading-6 text-slate-600">Reembolso completo si cancelas con más de 24 horas de antelación.</p>
-                </div>
-              </div>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-              {featuredTours.map((tour, index) => (
+            <div className="mx-auto mt-10 grid max-w-6xl gap-4 md:grid-cols-2 xl:gap-6">
+              {featuredTours.map(tour => (
                 <article
                   key={tour.id}
-                  className={`overflow-hidden rounded-[2rem] border border-white/70 bg-white/95 shadow-[0_28px_80px_rgba(15,23,42,0.14)] ${index === 0 ? "xl:translate-y-6" : ""}`}
+                  className="overflow-hidden rounded-[2rem] border border-white/70 bg-white/95 shadow-[0_28px_80px_rgba(15,23,42,0.14)]"
                 >
                   <img src={tour.heroImageUrl} alt={tour.name} className="h-60 w-full object-cover" />
                   <div className="space-y-4 p-6">
@@ -318,7 +288,7 @@ export default function Home() {
               </div>
               <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
                 <Button asChild size="lg" className="rounded-full px-7">
-                  <a href={featuredTours[0] ? buildReserveHref(featuredTours[0].slug) : "/"}>Reservar ahora</a>
+                  <a href={featuredTours[0] ? buildReserveHref(featuredTours[0].slug) : "/"}>Abrir calendario</a>
                 </Button>
                 <Button asChild variant="outline" size="lg" className="rounded-full px-7">
                   <a href="/cuenta">Entrar en mi cuenta</a>

@@ -134,3 +134,6 @@
 - [x] Añadir o actualizar pruebas para cubrir la nueva biografía, la navegación de "Reservar" y "Más info", el nuevo límite de 25 personas, los ajustes de contenido y los enlaces sociales.
 - [x] Corregir la navegación de los CTA públicos para que "Reservar" lleve directo al calendario/reserva y "Más info" abra el contenido descriptivo del tour, en lugar de mandar ambos al mismo destino.
 - [x] Corregir los botones dentro de cada ficha específica de tour para que "Reservar" lleve directo al calendario/reserva y "Más info" no mande al mismo destino, sino al contenido descriptivo del tour.
+- [x] Centrar siempre en móvil y escritorio el título principal de la portada “Discover Boston con recorridos...” dentro del hero.
+- [x] Simplificar el hero de la portada eliminando los botones “Reservar ahora”, “Más info de tours” y “Conocer a Maria Olga”, junto con los bloques “Dos tours iniciales”, “Pago seguro” y “Política clara”.
+- [x] Reorganizar la portada para que justo debajo del texto del título solo aparezcan las tarjetas de los tours MIT y Boston.

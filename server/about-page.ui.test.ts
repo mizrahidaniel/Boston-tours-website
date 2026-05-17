@@ -129,7 +129,7 @@ afterEach(() => {
 describe("about page experience", () => {
   globalThis.React = React;
 
-  it("adds a homepage navigation entry and CTA for the new About Us page", async () => {
+  it("adds a homepage navigation entry for the About Us page", async () => {
     mockButton();
     mockPublicHeader();
     mockPublicData();
@@ -139,7 +139,6 @@ describe("about page experience", () => {
     render(React.createElement(Home));
 
     expect(screen.getByRole("link", { name: "Sobre nosotros" }).getAttribute("href")).toBe("/sobre-nosotros");
-    expect(screen.getByRole("link", { name: /Conocer a María Olga/i }).getAttribute("href")).toBe("/sobre-nosotros");
   });
 
   it("renders Maria Olga's approved profile, contact information, and social links on the About Us page", async () => {
