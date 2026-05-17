@@ -38,11 +38,21 @@ import {
   updateUserStripeCustomerId,
 } from "./db";
 import { buildCheckoutLineItems, getCheckoutTotalAmount } from "./products";
-import { sendCustomerEmail, notifyOwnerAboutBooking } from "./notifications";
+import {
+  OWNER_BOOKING_NOTIFICATION_RECIPIENT,
+  notifyOwnerAboutBooking,
+  sendCustomerEmail,
+  sendOwnerEmail,
+} from "./notifications";
 import { getStripeClient } from "./stripe";
 import { isBookingOpen, isEligibleForFreeCancellation } from "./policies";
 import { formatRatingText, getReviewEligibility, getReviewEligibilityMessage } from "./reviews";
 import { renderBrandedEmail } from "./emailBranding";
+import {
+  buildOwnerCancellationApprovedWithoutRefundEmailHtml,
+  buildOwnerCancellationRequestedEmailHtml,
+  buildOwnerRefundProcessedEmailHtml,
+} from "./customerEmails";
 import { MAX_BOOKING_ATTENDEES, formatBookingPartyLabel, getTotalAttendees, normalizeBookingParty } from "../shared/booking";
 
 const sessionInputSchema = z.object({
@@ -570,6 +580,31 @@ export const appRouter = router({
             });
           }
 
+          await sendOwnerEmail({
+            bookingId: booking.id,
+            userId: booking.userId,
+            recipient: OWNER_BOOKING_NOTIFICATION_RECIPIENT,
+            subject: `Reembolso procesado: ${tour.name}`,
+            eventType: "owner_refund_processed",
+            html: buildOwnerRefundProcessedEmailHtml({
+              customerName: booking.customerName || user.name || "Cliente sin nombre",
+              customerEmail: booking.customerEmail,
+              publicReference: booking.publicReference,
+              tourName: tour.name,
+              startsAtUtcMs: session.startsAtUtcMs,
+              attendeeCount: booking.attendeeCount,
+              adults: booking.adults,
+              kids: booking.kids,
+              babies: booking.babies,
+              totalPriceCents: booking.totalPriceCents,
+              meetingPoint: session.meetingPointOverride || tour.meetingPoint,
+              customerPhone: booking.customerPhone,
+              attendeeNotes: booking.attendeeNotes,
+              refundAmountCents: refund.refundAmountCents,
+              requestReason: input.reason,
+            }),
+          });
+
           await notifyOwnerAboutBooking(
             `Reserva cancelada con reembolso: ${tour.name}`,
             `La reserva ${booking.publicReference} recibió un reembolso completo por cancelación con más de 24 horas de antelación.`,
@@ -608,6 +643,30 @@ export const appRouter = router({
             }),
           });
         }
+
+        await sendOwnerEmail({
+          bookingId: booking.id,
+          userId: booking.userId,
+          recipient: OWNER_BOOKING_NOTIFICATION_RECIPIENT,
+          subject: `Solicitud de cancelación recibida: ${tour.name}`,
+          eventType: "owner_cancellation_requested",
+          html: buildOwnerCancellationRequestedEmailHtml({
+            customerName: booking.customerName || user.name || "Cliente sin nombre",
+            customerEmail: booking.customerEmail,
+            publicReference: booking.publicReference,
+            tourName: tour.name,
+            startsAtUtcMs: session.startsAtUtcMs,
+            attendeeCount: booking.attendeeCount,
+            adults: booking.adults,
+            kids: booking.kids,
+            babies: booking.babies,
+            totalPriceCents: booking.totalPriceCents,
+            meetingPoint: session.meetingPointOverride || tour.meetingPoint,
+            customerPhone: booking.customerPhone,
+            attendeeNotes: booking.attendeeNotes,
+            requestReason: input.reason,
+          }),
+        });
 
         await notifyOwnerAboutBooking(
           `Solicitud de cancelación sin reembolso: ${tour.name}`,
@@ -910,6 +969,34 @@ export const appRouter = router({
             });
           }
 
+          if (tour && session && user) {
+            await sendOwnerEmail({
+              bookingId: booking.id,
+              userId: booking.userId,
+              recipient: OWNER_BOOKING_NOTIFICATION_RECIPIENT,
+              subject: `Reembolso procesado: ${tour.name}`,
+              eventType: "owner_refund_processed",
+              html: buildOwnerRefundProcessedEmailHtml({
+                customerName: booking.customerName || user.name || "Cliente sin nombre",
+                customerEmail: booking.customerEmail,
+                publicReference: booking.publicReference,
+                tourName: tour.name,
+                startsAtUtcMs: session.startsAtUtcMs,
+                attendeeCount: booking.attendeeCount,
+                adults: booking.adults,
+                kids: booking.kids,
+                babies: booking.babies,
+                totalPriceCents: booking.totalPriceCents,
+                meetingPoint: session.meetingPointOverride || tour.meetingPoint,
+                customerPhone: booking.customerPhone,
+                attendeeNotes: booking.attendeeNotes,
+                refundAmountCents: refund.refundAmountCents,
+                requestReason: cancellation.requestReason,
+                adminNotes: input.adminNotes,
+              }),
+            });
+          }
+
           return { approved: true, refunded: true };
         }
 
@@ -942,6 +1029,33 @@ export const appRouter = router({
                 { label: "Asistentes", value: formatBookingPartyLabel(getBookingParty(booking)) },
                 { label: "Importe", value: `US$ ${(booking.totalPriceCents / 100).toFixed(2)}` },
               ],
+            }),
+          });
+        }
+
+        if (tour && session && user) {
+          await sendOwnerEmail({
+            bookingId: booking.id,
+            userId: booking.userId,
+            recipient: OWNER_BOOKING_NOTIFICATION_RECIPIENT,
+            subject: `Cancelación aprobada sin reembolso: ${tour.name}`,
+            eventType: "owner_cancellation_approved_without_refund",
+            html: buildOwnerCancellationApprovedWithoutRefundEmailHtml({
+              customerName: booking.customerName || user.name || "Cliente sin nombre",
+              customerEmail: booking.customerEmail,
+              publicReference: booking.publicReference,
+              tourName: tour.name,
+              startsAtUtcMs: session.startsAtUtcMs,
+              attendeeCount: booking.attendeeCount,
+              adults: booking.adults,
+              kids: booking.kids,
+              babies: booking.babies,
+              totalPriceCents: booking.totalPriceCents,
+              meetingPoint: session.meetingPointOverride || tour.meetingPoint,
+              customerPhone: booking.customerPhone,
+              attendeeNotes: booking.attendeeNotes,
+              requestReason: cancellation.requestReason,
+              adminNotes: input.adminNotes,
             }),
           });
         }

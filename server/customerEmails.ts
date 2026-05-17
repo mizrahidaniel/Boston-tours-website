@@ -22,6 +22,12 @@ export type OwnerBookingNotificationEmailInput = CustomerBookingEmailInput & {
   customerEmail?: string | null;
 };
 
+export type OwnerBookingStatusEmailInput = OwnerBookingNotificationEmailInput & {
+  refundAmountCents?: number | null;
+  requestReason?: string | null;
+  adminNotes?: string | null;
+};
+
 export function formatBookingDateLabel(startsAtUtcMs: number) {
   return new Date(startsAtUtcMs).toLocaleString("es-ES", {
     dateStyle: "full",
@@ -122,7 +128,7 @@ export function buildBookingReminderEmailHtml(input: CustomerBookingEmailInput) 
   });
 }
 
-export function buildOwnerBookingNotificationEmailHtml(input: OwnerBookingNotificationEmailInput) {
+function buildOwnerBookingNotificationDetails(input: OwnerBookingNotificationEmailInput) {
   const party = normalizeBookingParty(
     {
       adults: input.adults,
@@ -132,65 +138,78 @@ export function buildOwnerBookingNotificationEmailHtml(input: OwnerBookingNotifi
     input.attendeeCount,
   );
 
+  return [
+    {
+      label: "Referencia",
+      value: input.publicReference,
+    },
+    {
+      label: "Tour",
+      value: input.tourName,
+    },
+    {
+      label: "Fecha",
+      value: formatBookingDateLabel(input.startsAtUtcMs),
+    },
+    {
+      label: "Punto de encuentro",
+      value: input.meetingPoint,
+    },
+    {
+      label: "Asistentes",
+      value: formatBookingPartyLabel(party),
+    },
+    {
+      label: "Total",
+      value: `US$ ${(input.totalPriceCents / 100).toFixed(2)}`,
+    },
+    {
+      label: "Cliente",
+      value: input.customerName,
+    },
+    ...(input.customerEmail
+      ? [
+          {
+            label: "Email del cliente",
+            value: input.customerEmail,
+          },
+        ]
+      : []),
+    ...(input.customerPhone
+      ? [
+          {
+            label: "Teléfono del cliente",
+            value: input.customerPhone,
+          },
+        ]
+      : []),
+    ...(input.attendeeNotes
+      ? [
+          {
+            label: "Notas",
+            value: input.attendeeNotes,
+          },
+        ]
+      : []),
+  ];
+}
+
+function buildOwnerBookingStatusEmailHtml(
+  input: OwnerBookingStatusEmailInput,
+  config: {
+    title: string;
+    introHtml: string;
+    extraDetails?: Array<{ label: string; value: string }>;
+    closingHtml: string;
+  },
+) {
   return renderBrandedEmail({
-    title: "Nueva reserva confirmada",
+    title: config.title,
     greetingName: "Maria Olga",
-    introHtml:
-      `<p>Se acaba de confirmar una nueva reserva para <strong>${input.tourName}</strong>.</p>` +
-      `<p>Te compartimos los datos principales del viajero para que puedas hacer seguimiento si lo necesitas.</p>`,
+    introHtml: config.introHtml,
     details: [
-      {
-        label: "Referencia",
-        value: input.publicReference,
-      },
-      {
-        label: "Tour",
-        value: input.tourName,
-      },
-      {
-        label: "Fecha",
-        value: formatBookingDateLabel(input.startsAtUtcMs),
-      },
-      {
-        label: "Punto de encuentro",
-        value: input.meetingPoint,
-      },
-      {
-        label: "Asistentes",
-        value: formatBookingPartyLabel(party),
-      },
-      {
-        label: "Total",
-        value: `US$ ${(input.totalPriceCents / 100).toFixed(2)}`,
-      },
-      {
-        label: "Cliente",
-        value: input.customerName,
-      },
-      ...(input.customerEmail
-        ? [
-            {
-              label: "Email del cliente",
-              value: input.customerEmail,
-            },
-          ]
-        : []),
-      ...(input.customerPhone
-        ? [
-            {
-              label: "Teléfono del cliente",
-              value: input.customerPhone,
-            },
-          ]
-        : []),
-      ...(input.attendeeNotes
-        ? [
-            {
-              label: "Notas",
-              value: input.attendeeNotes,
-            },
-          ]
-        : []),
+      ...buildOwnerBookingNotificationDetails(input),
+      ...(config.extraDetails ?? []),
     ],
     actions: [
       {
@@ -198,7 +217,80 @@ export function buildOwnerBookingNotificationEmailHtml(input: OwnerBookingNotifi
         href: buildMeetingPointMapUrl(input.meetingPoint),
       },
     ],
+    closingHtml: config.closingHtml,
+  });
+}
+
+export function buildOwnerBookingNotificationEmailHtml(input: OwnerBookingNotificationEmailInput) {
+  return buildOwnerBookingStatusEmailHtml(input, {
+    title: "Nueva reserva confirmada",
+    introHtml:
+      `<p>Se acaba de confirmar una nueva reserva para <strong>${input.tourName}</strong>.</p>` +
+      `<p>Te compartimos los datos principales del viajero para que puedas hacer seguimiento si lo necesitas.</p>`,
     closingHtml:
       `<p style="margin-bottom: 0;">Este aviso se envía automáticamente cuando Stripe confirma el pago de una nueva reserva.</p>`,
+  });
+}
+
+export function buildOwnerRefundProcessedEmailHtml(input: OwnerBookingStatusEmailInput) {
+  return buildOwnerBookingStatusEmailHtml(input, {
+    title: `Reembolso procesado: ${input.tourName}`,
+    introHtml:
+      `<p>Se ha procesado un reembolso para la reserva <strong>${input.publicReference}</strong>.</p>` +
+      `<p>La cancelación ya quedó resuelta y el reembolso fue enviado desde Stripe.</p>`,
+    extraDetails: input.refundAmountCents
+      ? [
+          {
+            label: "Importe reembolsado",
+            value: `US$ ${(input.refundAmountCents / 100).toFixed(2)}`,
+          },
+        ]
+      : [],
+    closingHtml:
+      `<p style="margin-bottom: 0;">Este aviso se genera automáticamente cuando una cancelación termina con reembolso procesado.</p>`,
+  });
+}
+
+export function buildOwnerCancellationRequestedEmailHtml(input: OwnerBookingStatusEmailInput) {
+  return buildOwnerBookingStatusEmailHtml(input, {
+    title: `Solicitud de cancelación recibida: ${input.tourName}`,
+    introHtml:
+      `<p>Se recibió una nueva solicitud de cancelación para la reserva <strong>${input.publicReference}</strong>.</p>` +
+      `<p>La solicitud no activa un reembolso automático y queda pendiente de revisión o seguimiento operativo.</p>`,
+    extraDetails: input.requestReason
+      ? [
+          {
+            label: "Motivo indicado",
+            value: input.requestReason,
+          },
+        ]
+      : [],
+    closingHtml:
+      `<p style="margin-bottom: 0;">Este aviso se genera automáticamente cuando un viajero solicita cancelar dentro de la ventana sin reembolso automático.</p>`,
+  });
+}
+
+export function buildOwnerCancellationApprovedWithoutRefundEmailHtml(input: OwnerBookingStatusEmailInput) {
+  return buildOwnerBookingStatusEmailHtml(input, {
+    title: `Cancelación aprobada sin reembolso: ${input.tourName}`,
+    introHtml:
+      `<p>La cancelación de la reserva <strong>${input.publicReference}</strong> fue aprobada sin reembolso.</p>` +
+      `<p>La plaza ya quedó liberada y la reserva pasó al estado final sin devolución de pago.</p>`,
+    extraDetails: [
+      {
+        label: "Importe original",
+        value: `US$ ${(input.totalPriceCents / 100).toFixed(2)}`,
+      },
+      ...(input.adminNotes
+        ? [
+            {
+              label: "Notas administrativas",
+              value: input.adminNotes,
+            },
+          ]
+        : []),
+    ],
+    closingHtml:
+      `<p style="margin-bottom: 0;">Este aviso se envía automáticamente cuando una solicitud de cancelación se resuelve sin reembolso.</p>`,
   });
 }

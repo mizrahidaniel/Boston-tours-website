@@ -153,3 +153,4 @@
 - [x] Convertir el teléfono de contacto visible en un acceso directo a WhatsApp donde corresponda.
 - [x] Revertir los cambios más recientes del título principal del hero para mantenerlo centrado, pero sin los últimos ajustes extra de la barra/tipografía del título.
 - [x] Enviar un email de notificación a `moisaza@gmail.com` cada vez que se confirme una nueva reserva de tour.
+- [x] Enviar también a María Olga correos de notificación cuando una reserva se cancele y cuando un reembolso se procese.
