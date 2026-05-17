@@ -7,10 +7,18 @@ import {
   releaseSessionCapacity,
   updateBooking,
 } from "./db";
-import { sendCustomerEmail, notifyOwnerAboutBooking } from "./notifications";
+import {
+  OWNER_BOOKING_NOTIFICATION_RECIPIENT,
+  notifyOwnerAboutBooking,
+  sendCustomerEmail,
+  sendOwnerEmail,
+} from "./notifications";
 import { getStripeClient, requireStripeWebhookSecret } from "./stripe";
 import { formatBookingPartyLabel, normalizeBookingParty } from "../shared/booking";
-import { buildBookingConfirmationEmailHtml } from "./customerEmails";
+import {
+  buildBookingConfirmationEmailHtml,
+  buildOwnerBookingNotificationEmailHtml,
+} from "./customerEmails";
 
 export async function handleStripeWebhook(req: Request, res: Response) {
   const stripe = getStripeClient();
@@ -78,6 +86,31 @@ export async function handleStripeWebhook(req: Request, res: Response) {
           eventType: "booking_confirmed",
           html: buildBookingConfirmationEmailHtml({
             customerName: confirmedBooking.customerName || user.name || "viajero",
+            publicReference: confirmedBooking.publicReference,
+            tourName: tour.name,
+            startsAtUtcMs: session.startsAtUtcMs,
+            attendeeCount: confirmedBooking.attendeeCount,
+            adults: confirmedBooking.adults,
+            kids: confirmedBooking.kids,
+            babies: confirmedBooking.babies,
+            totalPriceCents: confirmedBooking.totalPriceCents,
+            meetingPoint: session.meetingPointOverride || tour.meetingPoint,
+            customerPhone: confirmedBooking.customerPhone,
+            attendeeNotes: confirmedBooking.attendeeNotes,
+          }),
+        });
+      }
+
+      if (tour && session) {
+        await sendOwnerEmail({
+          bookingId: confirmedBooking.id,
+          userId: confirmedBooking.userId,
+          recipient: OWNER_BOOKING_NOTIFICATION_RECIPIENT,
+          subject: `Nueva reserva confirmada: ${tour.name}`,
+          eventType: "booking_confirmed_owner",
+          html: buildOwnerBookingNotificationEmailHtml({
+            customerName: confirmedBooking.customerName || user?.name || "Cliente sin nombre",
+            customerEmail: confirmedBooking.customerEmail,
             publicReference: confirmedBooking.publicReference,
             tourName: tour.name,
             startsAtUtcMs: session.startsAtUtcMs,

@@ -13,6 +13,7 @@ const dbMocks = vi.hoisted(() => ({
 const notificationMocks = vi.hoisted(() => ({
   notifyOwnerAboutBooking: vi.fn(),
   sendCustomerEmail: vi.fn(),
+  sendOwnerEmail: vi.fn(),
 }));
 
 const stripeMocks = vi.hoisted(() => ({
@@ -97,6 +98,7 @@ describe("handleStripeWebhook paid totals", () => {
     });
     dbMocks.updateBooking.mockResolvedValue(undefined);
     notificationMocks.sendCustomerEmail.mockResolvedValue(undefined);
+    notificationMocks.sendOwnerEmail.mockResolvedValue(undefined);
     notificationMocks.notifyOwnerAboutBooking.mockResolvedValue(undefined);
   });
 
@@ -125,6 +127,13 @@ describe("handleStripeWebhook paid totals", () => {
       userId: 7,
       recipient: "mizrahdaniel0@gmail.com",
       html: expect.stringContaining("US$ 0.50"),
+    }));
+    expect(notificationMocks.sendOwnerEmail).toHaveBeenCalledWith(expect.objectContaining({
+      bookingId: 51,
+      userId: 7,
+      recipient: "moisaza@gmail.com",
+      subject: expect.stringContaining("Visita guiada por Boston"),
+      html: expect.stringContaining("Daniel Mizrahi"),
     }));
     expect(notificationMocks.notifyOwnerAboutBooking).toHaveBeenCalledWith(
       expect.stringContaining("Visita guiada por Boston"),

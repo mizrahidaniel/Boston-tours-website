@@ -18,6 +18,10 @@ export type CustomerBookingEmailInput = {
   attendeeNotes?: string | null;
 };
 
+export type OwnerBookingNotificationEmailInput = CustomerBookingEmailInput & {
+  customerEmail?: string | null;
+};
+
 export function formatBookingDateLabel(startsAtUtcMs: number) {
   return new Date(startsAtUtcMs).toLocaleString("es-ES", {
     dateStyle: "full",
@@ -115,5 +119,86 @@ export function buildBookingReminderEmailHtml(input: CustomerBookingEmailInput) 
     ],
     closingHtml:
       `<p style="margin-bottom: 0;">Si necesitas avisarnos de un retraso o tienes alguna duda de última hora, puedes contactar directamente al equipo desde los datos incluidos al final de este correo.</p>`,
+  });
+}
+
+export function buildOwnerBookingNotificationEmailHtml(input: OwnerBookingNotificationEmailInput) {
+  const party = normalizeBookingParty(
+    {
+      adults: input.adults,
+      kids: input.kids,
+      babies: input.babies,
+    },
+    input.attendeeCount,
+  );
+
+  return renderBrandedEmail({
+    title: "Nueva reserva confirmada",
+    greetingName: "Maria Olga",
+    introHtml:
+      `<p>Se acaba de confirmar una nueva reserva para <strong>${input.tourName}</strong>.</p>` +
+      `<p>Te compartimos los datos principales del viajero para que puedas hacer seguimiento si lo necesitas.</p>`,
+    details: [
+      {
+        label: "Referencia",
+        value: input.publicReference,
+      },
+      {
+        label: "Tour",
+        value: input.tourName,
+      },
+      {
+        label: "Fecha",
+        value: formatBookingDateLabel(input.startsAtUtcMs),
+      },
+      {
+        label: "Punto de encuentro",
+        value: input.meetingPoint,
+      },
+      {
+        label: "Asistentes",
+        value: formatBookingPartyLabel(party),
+      },
+      {
+        label: "Total",
+        value: `US$ ${(input.totalPriceCents / 100).toFixed(2)}`,
+      },
+      {
+        label: "Cliente",
+        value: input.customerName,
+      },
+      ...(input.customerEmail
+        ? [
+            {
+              label: "Email del cliente",
+              value: input.customerEmail,
+            },
+          ]
+        : []),
+      ...(input.customerPhone
+        ? [
+            {
+              label: "Teléfono del cliente",
+              value: input.customerPhone,
+            },
+          ]
+        : []),
+      ...(input.attendeeNotes
+        ? [
+            {
+              label: "Notas",
+              value: input.attendeeNotes,
+            },
+          ]
+        : []),
+    ],
+    actions: [
+      {
+        label: "Abrir punto de encuentro",
+        href: buildMeetingPointMapUrl(input.meetingPoint),
+      },
+    ],
+    closingHtml:
+      `<p style="margin-bottom: 0;">Este aviso se envía automáticamente cuando Stripe confirma el pago de una nueva reserva.</p>`,
   });
 }

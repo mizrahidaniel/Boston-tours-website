@@ -53,14 +53,18 @@ describe("Boston Urban Tours branding", () => {
 
     expect(notifications).toContain("html: payload.html");
 
-    expect(webhook).toContain('import { buildBookingConfirmationEmailHtml } from "./customerEmails";');
+    expect(webhook).toContain('buildBookingConfirmationEmailHtml');
+    expect(webhook).toContain('buildOwnerBookingNotificationEmailHtml');
     expect(webhook).toContain("html: buildBookingConfirmationEmailHtml({");
+    expect(webhook).toContain("html: buildOwnerBookingNotificationEmailHtml({");
 
     expect(customerEmails).toContain("buildMeetingPointMapUrl");
     expect(customerEmails).toContain("buildBookingConfirmationEmailHtml");
     expect(customerEmails).toContain("buildBookingReminderEmailHtml");
+    expect(customerEmails).toContain("buildOwnerBookingNotificationEmailHtml");
     expect(customerEmails).toContain("Ver punto de encuentro en Google Maps");
     expect(customerEmails).toContain("Recordatorio de tu tour de mañana");
+    expect(customerEmails).toContain("Nueva reserva confirmada");
 
     expect(reminders).toContain("TOUR_REMINDER_EVENT_TYPE");
     expect(reminders).toContain("hasSentCustomerNotification");
