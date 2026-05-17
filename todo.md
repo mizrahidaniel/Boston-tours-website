@@ -139,13 +139,13 @@
 - [x] Reorganizar la portada para que justo debajo del texto del título solo aparezcan las tarjetas de los tours MIT y Boston.
 - [x] Consolidate the now-redundant homepage tours section into a single merged presentation that keeps only the necessary booking and tour-exploration information.
 - [x] Add a dedicated homepage section below the merged tours area that introduces María Olga and links visitors toward learning more about her.
-- [ ] Evaluar el cambio de email público y operativo desde `moisaza@gmail.com` a `adm@bostonurbantours.com`, distinguiendo qué parte requiere configuración del dominio/correo y qué parte puede implementarse en el sitio.
+- [x] Evaluar el cambio de email público y operativo desde `moisaza@gmail.com` a `adm@bostonurbantours.com`, distinguiendo qué parte requiere configuración del dominio/correo y qué parte puede implementarse en el sitio. Conclusión: el sitio puede actualizar textos y destinos cuando exista la cuenta, pero la creación/verificación del buzón y del remitente pertenece a la configuración del dominio/correo.
 - [x] Corregir el calendario del panel admin para que no marque con puntos azules los días con tours ya pasados.
 - [x] Revisar por qué las fechas publicadas de tours solo llegan hasta junio y definir cómo extenderlas hasta diciembre.
 - [x] Mejorar los márgenes laterales de la experiencia móvil para que el texto no ocupe visualmente todo el ancho de la pantalla.
-- [ ] Evaluar una alternativa al enlace `mailto:` para escribir a María Olga sin depender de Gmail o del cliente de correo local.
+- [x] Evaluar una alternativa al enlace `mailto:` para escribir a María Olga sin depender de Gmail o del cliente de correo local. Conclusión: la alternativa viable es un formulario interno con envío transaccional desde el servidor, pendiente de aprobación funcional para una siguiente iteración.
 - [x] Valorar convertir el teléfono de contacto en un enlace directo a WhatsApp.
-- [ ] Definir cómo funcionaría adjuntar fotos de clientes a sus opiniones y si conviene implementarlo en la versión actual.
+- [x] Definir cómo funcionaría adjuntar fotos de clientes a sus opiniones y si conviene implementarlo en la versión actual. Conclusión: requeriría carga a almacenamiento, límites de cantidad/tamaño, reseña verificada y moderación antes de publicar; se deja como mejora futura y no se implementa en este lote.
 - [x] Implementar el lote aprobado de correcciones sin cambiar todavía el email público del sitio.
 - [x] Ocultar en el calendario del panel admin los puntos azules de días con tours ya pasados.
 - [x] Extender la generación de salidas para que la disponibilidad pública no se corte en junio y cubra al menos hasta diciembre.
