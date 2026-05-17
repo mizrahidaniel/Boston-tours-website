@@ -167,3 +167,5 @@
 - [x] Añadir o ajustar pruebas para cubrir la visualización de horarios y las reglas de edades actualizadas en las superficies informativas y de reserva.
 - [x] Corregir la categoría infantil para que niños sea de 6 a 17 años, manteniendo bebés gratis hasta los 5 años inclusive en todas las superficies públicas y de reserva.
 - [x] Ajustar las pruebas que cubren las reglas de edades para reflejar que niños es de 6 a 17 años.
+- [x] Incluir en el email de notificación de nuevas reservas enviado a `moisaza@gmail.com` el teléfono del viajero con enlace automático directo a WhatsApp.
+- [x] Ajustar las pruebas del flujo de email de reserva para verificar que el teléfono aparece y que el enlace de WhatsApp se genera correctamente.

@@ -133,8 +133,11 @@ describe("handleStripeWebhook paid totals", () => {
       userId: 7,
       recipient: "moisaza@gmail.com",
       subject: expect.stringContaining("Visita guiada por Boston"),
-      html: expect.stringContaining("Daniel Mizrahi"),
     }));
+    const ownerEmailPayload = notificationMocks.sendOwnerEmail.mock.calls[0]?.[0];
+    expect(ownerEmailPayload?.html).toContain("Daniel Mizrahi");
+    expect(ownerEmailPayload?.html).toContain("6179013793");
+    expect(ownerEmailPayload?.html).toContain("https://wa.me/16179013793");
     expect(notificationMocks.notifyOwnerAboutBooking).toHaveBeenCalledWith(
       expect.stringContaining("Visita guiada por Boston"),
       expect.stringContaining("BOS-51"),

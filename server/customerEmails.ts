@@ -128,6 +128,17 @@ export function buildBookingReminderEmailHtml(input: CustomerBookingEmailInput) 
   });
 }
 
+function buildCustomerWhatsAppLink(phone: string) {
+  const digitsOnly = phone.replace(/\D/g, "");
+  const normalizedPhone = digitsOnly.length === 10 ? `1${digitsOnly}` : digitsOnly;
+
+  if (!normalizedPhone) {
+    return phone;
+  }
+
+  return `<a href="https://wa.me/${normalizedPhone}" style="color: #0f172a; font-weight: 600;">${phone}</a>`;
+}
+
 function buildOwnerBookingNotificationDetails(input: OwnerBookingNotificationEmailInput) {
   const party = normalizeBookingParty(
     {
@@ -179,7 +190,7 @@ function buildOwnerBookingNotificationDetails(input: OwnerBookingNotificationEma
       ? [
           {
             label: "Teléfono del cliente",
-            value: input.customerPhone,
+            value: buildCustomerWhatsAppLink(input.customerPhone),
           },
         ]
       : []),
