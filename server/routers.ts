@@ -161,7 +161,7 @@ async function createStripeRefundForBooking(
   },
   options?: {
     cancellationId?: number;
-    refundSource?: "customer_self_service" | "admin_approved_cancellation";
+    refundSource?: "customer_self_service" | "admin_approved_cancellation" | "admin_session_cancellation";
   },
 ) {
   if (!booking.stripePaymentIntentId) {
@@ -188,6 +188,166 @@ async function createStripeRefundForBooking(
     refundStatus: refund.status === "succeeded" ? "succeeded" : "pending",
     refundAmountCents: typeof refund.amount === "number" ? refund.amount : booking.totalPriceCents,
   } as const;
+}
+
+type AdminCancelableSessionRecord = Awaited<ReturnType<typeof listAdminSessions>>[number];
+type AdminCancellationRecord = Awaited<ReturnType<typeof listCancellationRequests>>[number];
+
+function buildLatestCancellationMap(records: AdminCancellationRecord[]) {
+  const latestByBookingId = new Map<number, AdminCancellationRecord>();
+
+  for (const record of records) {
+    const existing = latestByBookingId.get(record.bookingId);
+    if (!existing || existing.requestedAt.getTime() < record.requestedAt.getTime()) {
+      latestByBookingId.set(record.bookingId, record);
+    }
+  }
+
+  return latestByBookingId;
+}
+
+async function processAdminCanceledSessionBookings(input: {
+  sessions: AdminCancelableSessionRecord[];
+  actorUserId: number;
+  reason: string;
+}) {
+  if (input.sessions.length === 0) {
+    return {
+      affectedBookingCount: 0,
+      refundedBookingCount: 0,
+      canceledPendingBookingCount: 0,
+    };
+  }
+
+  const [bookings, cancellations] = await Promise.all([listBookingsForAdmin(), listCancellationRequests()]);
+  const sessionById = new Map(input.sessions.map(session => [session.id, session]));
+  const latestCancellationByBookingId = buildLatestCancellationMap(cancellations);
+  const targetBookings = bookings.filter(
+    booking =>
+      sessionById.has(booking.sessionId) &&
+      (booking.status === "pending_payment" || booking.status === "confirmed" || booking.status === "cancellation_requested"),
+  );
+
+  let refundedBookingCount = 0;
+  let canceledPendingBookingCount = 0;
+
+  for (const booking of targetBookings) {
+    const session = sessionById.get(booking.sessionId);
+    if (!session) continue;
+
+    if (booking.status === "pending_payment") {
+      await updateBooking(booking.id, { status: "canceled_no_refund" });
+      await releaseSessionCapacity(booking.sessionId, booking.attendeeCount);
+      canceledPendingBookingCount += 1;
+      continue;
+    }
+
+    const [tour, user] = await Promise.all([getTourById(booking.tourId), getUserById(booking.userId)]);
+    if (!tour || !user) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "No se pudo procesar la cancelación administrativa." });
+    }
+
+    const existingCancellation = latestCancellationByBookingId.get(booking.id);
+    const refund: Awaited<ReturnType<typeof createStripeRefundForBooking>> = existingCancellation?.stripeRefundId
+      ? {
+          stripeRefundId: existingCancellation.stripeRefundId,
+          refundStatus: existingCancellation.refundStatus === "succeeded" ? "succeeded" : "pending",
+          refundAmountCents: existingCancellation.refundAmountCents ?? booking.totalPriceCents,
+        }
+      : await createStripeRefundForBooking(booking, {
+          cancellationId: existingCancellation?.id,
+          refundSource: "admin_session_cancellation",
+        });
+
+    if (existingCancellation) {
+      await updateCancellation(existingCancellation.id, {
+        requestedByUserId: input.actorUserId,
+        requestReason: existingCancellation.requestReason ?? input.reason,
+        eligibleForRefund: 1,
+        refundStatus: refund.refundStatus,
+        refundAmountCents: refund.refundAmountCents,
+        stripeRefundId: refund.stripeRefundId,
+        adminNotes: input.reason,
+        resolvedAt: new Date(),
+      });
+    } else {
+      await createCancellationRecord({
+        bookingId: booking.id,
+        requestedByUserId: input.actorUserId,
+        requestReason: input.reason,
+        eligibleForRefund: 1,
+        refundStatus: refund.refundStatus,
+        refundAmountCents: refund.refundAmountCents,
+        stripeRefundId: refund.stripeRefundId,
+        adminNotes: input.reason,
+        resolvedAt: new Date(),
+      });
+    }
+
+    await updateBooking(booking.id, { status: "canceled_refunded" });
+    await releaseSessionCapacity(booking.sessionId, booking.attendeeCount);
+
+    if (booking.customerEmail) {
+      await sendCustomerEmail({
+        bookingId: booking.id,
+        userId: booking.userId,
+        recipient: booking.customerEmail,
+        subject: `Reembolso procesado: ${tour.name}`,
+        eventType: "refund_processed",
+        html: renderBrandedEmail({
+          title: `Reembolso procesado: ${tour.name}`,
+          greetingName: booking.customerName || user.name || "viajero",
+          introHtml: `<p>Tu reserva para <strong>${tour.name}</strong> del ${bookingDateLabel(session.startsAtUtcMs)} fue cancelada por administración y el reembolso ya fue procesado.</p>`,
+          details: [
+            { label: "Referencia", value: booking.publicReference },
+            { label: "Asistentes", value: formatBookingPartyLabel(getBookingParty(booking)) },
+            { label: "Importe reembolsado", value: `US$ ${(refund.refundAmountCents / 100).toFixed(2)}` },
+          ],
+        }),
+      });
+    }
+
+    await sendOwnerEmail({
+      bookingId: booking.id,
+      userId: booking.userId,
+      recipient: OWNER_BOOKING_NOTIFICATION_RECIPIENT,
+      subject: `Reembolso procesado: ${tour.name}`,
+      eventType: "owner_refund_processed",
+      html: buildOwnerRefundProcessedEmailHtml({
+        customerName: booking.customerName || user.name || "Cliente sin nombre",
+        customerEmail: booking.customerEmail,
+        publicReference: booking.publicReference,
+        tourName: tour.name,
+        startsAtUtcMs: session.startsAtUtcMs,
+        attendeeCount: booking.attendeeCount,
+        adults: booking.adults,
+        kids: booking.kids,
+        babies: booking.babies,
+        totalPriceCents: booking.totalPriceCents,
+        meetingPoint: session.meetingPointOverride || tour.meetingPoint,
+        customerPhone: booking.customerPhone,
+        attendeeNotes: booking.attendeeNotes,
+        refundAmountCents: refund.refundAmountCents,
+        requestReason: existingCancellation?.requestReason ?? input.reason,
+        adminNotes: input.reason,
+      }),
+    });
+
+    await notifyOwnerAboutBooking(
+      `Reserva cancelada con reembolso: ${tour.name}`,
+      `La reserva ${booking.publicReference} fue cancelada por administración y recibió un reembolso completo.`,
+      booking.id,
+      booking.userId,
+    );
+
+    refundedBookingCount += 1;
+  }
+
+  return {
+    affectedBookingCount: targetBookings.length,
+    refundedBookingCount,
+    canceledPendingBookingCount,
+  };
 }
 
 async function buildTourReviewSummary(tourId: number) {
@@ -856,11 +1016,28 @@ export const appRouter = router({
           reason: z.string().trim().max(1000).optional(),
         }),
       )
-      .mutation(async ({ input }) => {
-        return updateSession(input.sessionId, {
+      .mutation(async ({ ctx, input }) => {
+        const cancelReason = input.reason ?? "Cancelada por administración";
+        const updatedSession = await updateSession(input.sessionId, {
           status: "canceled",
-          cancelReason: input.reason ?? "Cancelada por administración",
+          cancelReason,
         });
+        const refundSummary = updatedSession
+          ? await processAdminCanceledSessionBookings({
+              sessions: [updatedSession],
+              actorUserId: ctx.user.id,
+              reason: cancelReason,
+            })
+          : {
+              affectedBookingCount: 0,
+              refundedBookingCount: 0,
+              canceledPendingBookingCount: 0,
+            };
+
+        return {
+          ...updatedSession,
+          ...refundSummary,
+        };
       }),
     cancelDates: adminProcedure
       .input(
@@ -871,20 +1048,26 @@ export const appRouter = router({
       )
       .mutation(async ({ ctx, input }) => {
         const uniqueDateKeys = Array.from(new Set(input.dateKeys));
+        const cancelReason = input.reason ?? "Fecha bloqueada por administración";
         const sessions = await listAdminSessions();
         const targetSessions = sessions.filter(
           session => uniqueDateKeys.includes(sessionDateKey(session.startsAtUtcMs)) && session.status !== "canceled",
         );
 
-        await Promise.all(
+        const canceledSessions = await Promise.all(
           targetSessions.map(session =>
             updateSession(session.id, {
               status: "canceled",
-              cancelReason: input.reason ?? "Fecha bloqueada por administración",
+              cancelReason,
             }),
           ),
         );
 
+        const refundSummary = await processAdminCanceledSessionBookings({
+          sessions: canceledSessions.filter(Boolean),
+          actorUserId: ctx.user.id,
+          reason: cancelReason,
+        });
         const blockedDates = await blockScheduleDates(uniqueDateKeys, ctx.user.id, input.reason ?? null);
 
         return {
@@ -892,6 +1075,7 @@ export const appRouter = router({
           canceledSessionCount: targetSessions.length,
           blockedDateCount: blockedDates.length,
           dateKeys: uniqueDateKeys,
+          ...refundSummary,
         };
       }),
     resolveCancellation: adminProcedure

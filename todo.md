@@ -154,3 +154,6 @@
 - [x] Revertir los cambios más recientes del título principal del hero para mantenerlo centrado, pero sin los últimos ajustes extra de la barra/tipografía del título.
 - [x] Enviar un email de notificación a `moisaza@gmail.com` cada vez que se confirme una nueva reserva de tour.
 - [x] Enviar también a María Olga correos de notificación cuando una reserva se cancele y cuando un reembolso se procese.
+- [x] Hacer que cancelar una salida concreta desde administración procese automáticamente los reembolsos de las reservas afectadas, incluso dentro de las 24 horas previas si la cancelación fue iniciada por administración.
+- [x] Hacer que bloquear o cancelar fechas desde administración procese automáticamente los reembolsos de las reservas afectadas en lote y actualice correctamente sus estados.
+- [x] Añadir o actualizar pruebas para cubrir cancelaciones administrativas de sesiones/fechas con reembolsos forzados y notificaciones asociadas.
