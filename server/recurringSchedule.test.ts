@@ -49,6 +49,7 @@ describe("recurring schedule generation", () => {
       "2026-04-18",
     ]);
     expect(new Date(sessions[0].startsAtUtcMs).toISOString()).toContain("T13:45:00.000Z");
+    expect(new Date(sessions[0].endsAtUtcMs).toISOString()).toContain("T16:30:00.000Z");
   });
 
   it("does not recreate a weekly slot that already exists after an admin cancellation", () => {

@@ -157,3 +157,11 @@
 - [x] Hacer que cancelar una salida concreta desde administración procese automáticamente los reembolsos de las reservas afectadas, incluso dentro de las 24 horas previas si la cancelación fue iniciada por administración.
 - [x] Hacer que bloquear o cancelar fechas desde administración procese automáticamente los reembolsos de las reservas afectadas en lote y actualice correctamente sus estados.
 - [x] Añadir o actualizar pruebas para cubrir cancelaciones administrativas de sesiones/fechas con reembolsos forzados y notificaciones asociadas.
+- [x] Mostrar en las páginas informativas y de reserva que la visita guiada por Boston va de 9:45 a 12:30.
+- [x] Mostrar en las páginas informativas y de reserva que la visita guiada por el MIT va de 3:00 a 4:30.
+- [x] Añadir o ajustar pruebas para cubrir la visualización de horarios en las superficies informativas y de reserva de ambos tours.
+- [x] Mostrar en las páginas informativas y de reserva que la visita guiada por Boston va de 9:45 a 12:30.
+- [x] Mostrar en las páginas informativas y de reserva que la visita guiada por el MIT va de 3:00 a 4:30.
+- [x] Ajustar la regla de edades para que bebés sea hasta 5 años inclusive y el texto de gratuidad refleje que 5 años o menos es gratis.
+- [x] Ajustar la categoría infantil para que niños cubra de 5 a 17 años en las superficies y validaciones correspondientes.
+- [x] Añadir o ajustar pruebas para cubrir la visualización de horarios y las reglas de edades actualizadas en las superficies informativas y de reserva.

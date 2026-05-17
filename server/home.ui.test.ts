@@ -121,6 +121,8 @@ describe("homepage landing layout", () => {
 
     expect(screen.getByRole("heading", { level: 2, name: /Visita guiada por el MIT/i })).not.toBeNull();
     expect(screen.getByRole("heading", { level: 2, name: /Visita guiada por Boston/i })).not.toBeNull();
+    expect(screen.getByText(/3:00–4:30 · 1 h 30 min/i)).not.toBeNull();
+    expect(screen.getByText(/9:45–12:30 · 2 h 45 min/i)).not.toBeNull();
     expect(screen.getAllByRole("link", { name: /^Reservar$/i }).length).toBe(2);
     expect(screen.getAllByRole("link", { name: /^Más info$/i }).length).toBe(2);
     expect(screen.queryByText(/Elige si quieres reservar ya o explorar cada recorrido con calma\./i)).toBeNull();

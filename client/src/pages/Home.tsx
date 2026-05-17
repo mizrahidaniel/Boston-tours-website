@@ -36,12 +36,30 @@ function formatPrice(cents: number, currency: string) {
   }).format(cents / 100);
 }
 
+const TOUR_SCHEDULES: Record<string, { timeLabel: string; durationLabel: string }> = {
+  "visita-guiada-boston": {
+    timeLabel: "9:45–12:30",
+    durationLabel: "2 h 45 min",
+  },
+  "visita-guiada-mit": {
+    timeLabel: "3:00–4:30",
+    durationLabel: "1 h 30 min",
+  },
+};
+
 function formatDuration(minutes: number) {
   const hours = Math.floor(minutes / 60);
   const remaining = minutes % 60;
   if (!hours) return `${remaining} min`;
   if (!remaining) return `${hours} h`;
   return `${hours} h ${remaining} min`;
+}
+
+function getTourSchedule(slug: string, durationMinutes: number) {
+  return TOUR_SCHEDULES[slug] ?? {
+    timeLabel: "Consulta el horario disponible",
+    durationLabel: formatDuration(durationMinutes),
+  };
 }
 
 function buildReserveHref(slug: string) {
@@ -99,7 +117,10 @@ export default function Home() {
             </div>
 
             <div className="mx-auto mt-10 grid max-w-6xl gap-6 xl:grid-cols-2">
-              {featuredTours.map(tour => (
+              {featuredTours.map(tour => {
+                const schedule = getTourSchedule(tour.slug, tour.durationMinutes);
+
+                return (
                 <article key={tour.id} className="grid gap-4 overflow-hidden rounded-[2rem] border border-black/5 bg-white p-4 shadow-[0_22px_70px_rgba(15,23,42,0.08)] md:grid-cols-[0.9fr_1.1fr] md:gap-6 md:p-5">
                   <img
                     src={tour.heroImageUrl}
@@ -127,7 +148,7 @@ export default function Home() {
                     <div className="border-t border-slate-100 pt-4">
                       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="grid gap-3 text-sm text-slate-600 sm:flex-1">
-                          <div className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-sky-600" /> {formatDuration(tour.durationMinutes)}</div>
+                          <div className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-sky-600" /> {schedule.timeLabel} · {schedule.durationLabel}</div>
                           <div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-sky-600" /> {tour.meetingPoint}</div>
                           <div className="flex items-center gap-2"><Users className="h-4 w-4 text-sky-600" /> Desde {formatPrice(tour.basePriceCents, tour.currency)} por persona</div>
                         </div>
@@ -143,7 +164,8 @@ export default function Home() {
                     </div>
                   </div>
                 </article>
-              ))}
+                );
+              })}
             </div>
           </div>
         </section>

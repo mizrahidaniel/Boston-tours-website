@@ -154,7 +154,7 @@ const seededTours: SeededTour[] = [
       "Quincy Market",
       "Faneuil Hall"
     ]),
-    durationMinutes: 150,
+    durationMinutes: 165,
     basePriceCents: 5000,
     currency: "USD",
     language: "es",
@@ -170,21 +170,21 @@ const seededTours: SeededTour[] = [
     sessions: [
       {
         startsAtUtcMs: buildFutureUtcMs(1, 13, 45),
-        endsAtUtcMs: buildFutureUtcMs(1, 16, 15),
+        endsAtUtcMs: buildFutureUtcMs(1, 16, 30),
         maxAttendees: 25,
         bookedAttendees: 0,
         status: "scheduled"
       },
       {
         startsAtUtcMs: buildFutureUtcMs(3, 13, 45),
-        endsAtUtcMs: buildFutureUtcMs(3, 16, 15),
+        endsAtUtcMs: buildFutureUtcMs(3, 16, 30),
         maxAttendees: 25,
         bookedAttendees: 0,
         status: "scheduled"
       },
       {
         startsAtUtcMs: buildFutureUtcMs(8, 13, 45),
-        endsAtUtcMs: buildFutureUtcMs(8, 16, 15),
+        endsAtUtcMs: buildFutureUtcMs(8, 16, 30),
         maxAttendees: 25,
         bookedAttendees: 0,
         status: "scheduled"

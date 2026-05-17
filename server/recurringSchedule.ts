@@ -27,7 +27,7 @@ export const RECURRING_TOUR_TEMPLATES: Record<string, WeeklyRecurringTemplate> =
     daysOfWeek: [2, 3, 4, 5, 6],
     startsAtUtcHour: 13,
     startsAtUtcMinute: 45,
-    durationMinutes: 150,
+    durationMinutes: 165,
     maxAttendees: 20,
   },
 };

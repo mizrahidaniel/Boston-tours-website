@@ -122,8 +122,8 @@ describe("verified reviews UI", () => {
               isLoading: false,
               data: {
                 id: 1,
-                slug: "boston-esencial",
-                name: "Boston esencial",
+                slug: "visita-guiada-boston",
+                name: "Visita guiada por Boston",
                 heroImageUrl: "https://example.com/boston.jpg",
                 ratingText: "4,8 / 5",
                 reviewCount: 2,
@@ -151,7 +151,8 @@ describe("verified reviews UI", () => {
                 sessions: [
                   {
                     id: 90,
-                    startsAtUtcMs: Date.UTC(2026, 5, 12, 14, 0, 0),
+                    startsAtUtcMs: Date.UTC(2026, 5, 12, 13, 45, 0),
+                    endsAtUtcMs: Date.UTC(2026, 5, 12, 16, 30, 0),
                     availableSpots: 9,
                     status: "scheduled",
                     priceOverrideCents: null,
@@ -174,11 +175,17 @@ describe("verified reviews UI", () => {
 
     const { default: TourPage } = await import("../client/src/pages/TourPage");
 
-    render(React.createElement(TourPage, { slug: "boston-esencial" }));
+    render(React.createElement(TourPage, { slug: "visita-guiada-boston" }));
 
     expect(screen.getByText(/Opiniones verificadas/i)).not.toBeNull();
     expect(screen.getByText(/Carlos Vega/i)).not.toBeNull();
     expect(screen.getByText(/Reseñas de viajeros que ya realizaron este tour/i)).not.toBeNull();
+    expect(screen.getByText(/^9:45–12:30$/i)).not.toBeNull();
+    expect(screen.getByText(/^2 h 45 min$/i)).not.toBeNull();
+    expect(screen.getByText(/Horario habitual: 9:45–12:30/i)).not.toBeNull();
+    expect(screen.getByText(/5 años o menos · Gratis/i)).not.toBeNull();
+    expect(screen.getByText(/5 a 17 años · 50% del precio/i)).not.toBeNull();
+    expect(screen.getByText(/niños de 5 a 17 años al 50% y bebés de 5 años o menos gratis/i)).not.toBeNull();
   });
 
   it("shows review availability and existing review state in the account page", async () => {

@@ -12,7 +12,10 @@ import { ArrowLeft, CalendarDays, Clock3, Loader2, MapPin, Minus, Plus, Users } 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
+  BABY_BOOKING_DESCRIPTION,
+  BOOKING_AGE_SUMMARY,
   calculateBookingTotalCents,
+  CHILD_BOOKING_DESCRIPTION,
   formatBookingPartyLabel,
   getTotalAttendees,
   MAX_BOOKING_ATTENDEES,
@@ -72,6 +75,24 @@ function formatDateTime(timestamp: number) {
     timeStyle: "short",
     timeZone: "America/New_York",
   });
+}
+
+const TOUR_SCHEDULES: Record<string, { timeLabel: string; durationLabel: string }> = {
+  "visita-guiada-boston": {
+    timeLabel: "9:45–12:30",
+    durationLabel: "2 h 45 min",
+  },
+  "visita-guiada-mit": {
+    timeLabel: "3:00–4:30",
+    durationLabel: "1 h 30 min",
+  },
+};
+
+function getTourSchedule(slug: string, durationMinutes: number) {
+  return TOUR_SCHEDULES[slug] ?? {
+    timeLabel: "Consulta el horario disponible",
+    durationLabel: `${Math.floor(durationMinutes / 60)} h ${durationMinutes % 60} min`.replace(/^0 h /, ""),
+  };
 }
 
 function getReservationIntent() {
@@ -307,6 +328,7 @@ export default function TourPage({ slug }: { slug: string }) {
   const childUnitPrice = Math.round(unitPrice * 0.5);
   const totalPrice = calculateBookingTotalCents(unitPrice, normalizedParty);
   const attendeeSummary = formatBookingPartyLabel(normalizedParty);
+  const tourSchedule = getTourSchedule(tour.slug, tour.durationMinutes);
 
   return (
     <div className="min-h-screen bg-[linear-gradient(180deg,#f7efe4_0%,#fffdf9_45%,#f4f7fb_100%)] text-foreground">
@@ -349,10 +371,14 @@ export default function TourPage({ slug }: { slug: string }) {
                   <a href="#detalles">Más info</a>
                 </Button>
               </div>
-              <div className="grid gap-3 md:grid-cols-3 md:gap-4">
+              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4 md:gap-4">
+                <div className="rounded-2xl bg-slate-50 p-4">
+                  <div className="flex items-center gap-2 text-sm font-medium text-slate-900"><CalendarDays className="h-4 w-4" /> Horario</div>
+                  <p className="mt-2 text-sm text-slate-600">{tourSchedule.timeLabel}</p>
+                </div>
                 <div className="rounded-2xl bg-slate-50 p-4">
                   <div className="flex items-center gap-2 text-sm font-medium text-slate-900"><Clock3 className="h-4 w-4" /> Duración</div>
-                  <p className="mt-2 text-sm text-slate-600">{Math.floor(tour.durationMinutes / 60)}h {tour.durationMinutes % 60}m</p>
+                  <p className="mt-2 text-sm text-slate-600">{tourSchedule.durationLabel}</p>
                 </div>
                 <div className="rounded-2xl bg-slate-50 p-4">
                   <div className="flex items-center gap-2 text-sm font-medium text-slate-900"><MapPin className="h-4 w-4" /> Punto de encuentro</div>
@@ -402,6 +428,7 @@ export default function TourPage({ slug }: { slug: string }) {
                   <div className="rounded-2xl bg-slate-50 p-4">
                     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Reserva</p>
                     <ul className="mt-3 space-y-2 text-sm leading-6 text-slate-600">
+                      <li>Horario habitual: {tourSchedule.timeLabel}</li>
                       {SHARED_PRACTICAL_INFO.reservation.map(item => (
                         <li key={item}>{item}</li>
                       ))}
@@ -544,7 +571,7 @@ export default function TourPage({ slug }: { slug: string }) {
                         <div>
                           <div className="font-medium">{formatDateTime(session.startsAtUtcMs)}</div>
                           <div className={`text-sm ${isSelected ? "text-white/80" : "text-slate-500"}`}>
-                            {soldOut ? "Sin plazas" : `${session.availableSpots} plazas disponibles`}
+                            {tourSchedule.timeLabel} · {soldOut ? "Sin plazas" : `${session.availableSpots} plazas disponibles`}
                           </div>
                         </div>
                         <div className="text-sm font-semibold">{formatPrice(session.priceOverrideCents ?? tour.basePriceCents, tour.currency)}</div>
@@ -572,13 +599,13 @@ export default function TourPage({ slug }: { slug: string }) {
                     {
                       key: "kids" as const,
                       label: "Niños",
-                      description: `${formatPrice(childUnitPrice, tour.currency)} por persona · 50% del precio`,
+                      description: `${formatPrice(childUnitPrice, tour.currency)} por persona · ${CHILD_BOOKING_DESCRIPTION}`,
                       value: normalizedParty.kids,
                     },
                     {
                       key: "babies" as const,
                       label: "Bebés",
-                      description: "Gratis",
+                      description: BABY_BOOKING_DESCRIPTION,
                       value: normalizedParty.babies,
                     },
                   ].map(row => (
@@ -627,6 +654,9 @@ export default function TourPage({ slug }: { slug: string }) {
                   {selectedSession
                     ? `Grupo actual: ${attendeeSummary}. Puedes reservar hasta ${maxSelectableAttendees} asistentes para esta salida.`
                     : `Prepara tu grupo antes de elegir horario. Admitimos hasta ${MAX_BOOKING_ATTENDEES} asistentes por reserva online.`}
+                </p>
+                <p className="mt-2 text-xs leading-5 text-slate-500">
+                  Bebés de 5 años o menos entran gratis y la tarifa infantil se aplica de 5 a 17 años.
                 </p>
                 <p className="mt-2 text-xs leading-5 text-slate-500">
                   Si necesitas un recorrido privado, un tour de día completo o un cobro especial, también podemos prepararlo desde administración con un enlace de pago independiente.
@@ -686,7 +716,7 @@ export default function TourPage({ slug }: { slug: string }) {
               </div>
               <div className="mt-4 space-y-2 text-sm text-white/75">
                 <p>{attendeeSummary}</p>
-                <p>Adultos a tarifa completa, niños al 50% y bebés gratis.</p>
+                <p>{BOOKING_AGE_SUMMARY}</p>
                 <p>{MIN_PARTICIPANTS_NOTICE} Además, la cancelación gratuita con reembolso completo está disponible hasta {tour.freeCancellationHours} horas antes del inicio.</p>
               </div>
               {!isAuthenticated ? (
