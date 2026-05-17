@@ -137,3 +137,5 @@
 - [x] Centrar siempre en móvil y escritorio el título principal de la portada “Discover Boston con recorridos...” dentro del hero.
 - [x] Simplificar el hero de la portada eliminando los botones “Reservar ahora”, “Más info de tours” y “Conocer a Maria Olga”, junto con los bloques “Dos tours iniciales”, “Pago seguro” y “Política clara”.
 - [x] Reorganizar la portada para que justo debajo del texto del título solo aparezcan las tarjetas de los tours MIT y Boston.
+- [x] Consolidate the now-redundant homepage tours section into a single merged presentation that keeps only the necessary booking and tour-exploration information.
+- [x] Add a dedicated homepage section below the merged tours area that introduces María Olga and links visitors toward learning more about her.

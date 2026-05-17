@@ -20,6 +20,9 @@ import {
 } from "lucide-react";
 import { BRAND_FACEBOOK_URL, BRAND_INSTAGRAM_URL } from "../../../shared/brand";
 
+const CONTACT_EMAIL = "moisaza@gmail.com";
+const MARIA_OLGA_PHOTO_URL = "/manus-storage/maria-olga-about_f520718a.jpg";
+
 function formatPrice(cents: number, currency: string) {
   return new Intl.NumberFormat("es-ES", {
     style: "currency",
@@ -78,7 +81,7 @@ export default function Home() {
       />
 
       <main>
-        <section className="relative overflow-hidden pb-16 pt-12 md:pb-24 md:pt-18">
+        <section id="tours" className="relative overflow-hidden pb-16 pt-12 md:pb-24 md:pt-18">
           <div className="absolute inset-x-0 top-0 -z-10 h-[34rem] bg-[radial-gradient(circle_at_top_left,rgba(14,165,233,0.18),transparent_40%),radial-gradient(circle_at_top_right,rgba(245,158,11,0.2),transparent_36%),linear-gradient(180deg,rgba(255,255,255,0.95),rgba(255,255,255,0))]" />
           <div className="container">
             <div className="mx-auto max-w-5xl text-center">
@@ -90,35 +93,48 @@ export default function Home() {
               </h1>
             </div>
 
-            <div className="mx-auto mt-10 grid max-w-6xl gap-4 md:grid-cols-2 xl:gap-6">
+            <div className="mx-auto mt-10 grid max-w-6xl gap-6 xl:grid-cols-2">
               {featuredTours.map(tour => (
-                <article
-                  key={tour.id}
-                  className="overflow-hidden rounded-[2rem] border border-white/70 bg-white/95 shadow-[0_28px_80px_rgba(15,23,42,0.14)]"
-                >
-                  <img src={tour.heroImageUrl} alt={tour.name} className="h-60 w-full object-cover" />
-                  <div className="space-y-4 p-6">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-amber-800">
-                        {tour.reviewCount > 0 ? `${tour.ratingText} · ${tour.reviewCount} reseñas verificadas` : "Aún sin reseñas verificadas"}
-                      </span>
-                    </div>
+                <article key={tour.id} className="grid gap-4 overflow-hidden rounded-[2rem] border border-black/5 bg-white p-4 shadow-[0_22px_70px_rgba(15,23,42,0.08)] md:grid-cols-[0.9fr_1.1fr] md:gap-6 md:p-5">
+                  <img
+                    src={tour.heroImageUrl}
+                    alt={tour.name}
+                    className="h-64 w-full rounded-[1.5rem] object-cover sm:h-72 md:h-full md:min-h-72"
+                  />
+                  <div className="relative z-10 flex flex-col justify-between gap-5 rounded-[1.5rem] bg-white p-1 sm:p-2 md:rounded-none md:bg-transparent md:p-0">
                     <div>
-                      <h2 className="text-2xl font-semibold text-slate-950">{tour.name}</h2>
-                      <p className="mt-3 text-sm leading-7 text-slate-600">{tour.shortDescription}</p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-slate-700">
+                          {tour.slug === "visita-guiada-mit" ? "Campus e innovación" : "Historia y ciudad"}
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-amber-800">
+                          <Star className="h-3.5 w-3.5 fill-current" /> {tour.reviewCount > 0 ? `${tour.ratingText} · ${tour.reviewCount}` : "Sin reseñas"}
+                        </span>
+                      </div>
+                      <h2 className="mt-4 text-[1.9rem] font-semibold leading-tight text-slate-950 sm:text-3xl">{tour.name}</h2>
+                      <p className="mt-4 text-[0.98rem] leading-7 text-slate-600 sm:text-base sm:leading-8">{tour.shortDescription}</p>
                     </div>
-                    <div className="grid gap-3 text-sm text-slate-600">
-                      <div className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-sky-600" /> {formatDuration(tour.durationMinutes)}</div>
-                      <div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-sky-600" /> {tour.meetingPoint}</div>
-                      <div className="flex items-center gap-2"><Users className="h-4 w-4 text-sky-600" /> Desde {formatPrice(tour.basePriceCents, tour.currency)} por persona</div>
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <Button asChild className="w-full rounded-full">
-                        <a href={buildReserveHref(tour.slug)}>Reservar</a>
-                      </Button>
-                      <Button asChild variant="outline" className="w-full rounded-full bg-white">
-                        <a href={buildDetailsHref(tour.slug)}>Más info</a>
-                      </Button>
+                    <ul className="grid gap-3 text-sm text-slate-600 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
+                      {tour.highlights.slice(0, 4).map((item: string) => (
+                        <li key={item} className="rounded-2xl bg-slate-50 px-4 py-3">{item}</li>
+                      ))}
+                    </ul>
+                    <div className="border-t border-slate-100 pt-4">
+                      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="grid gap-3 text-sm text-slate-600 sm:flex-1">
+                          <div className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-sky-600" /> {formatDuration(tour.durationMinutes)}</div>
+                          <div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-sky-600" /> {tour.meetingPoint}</div>
+                          <div className="flex items-center gap-2"><Users className="h-4 w-4 text-sky-600" /> Desde {formatPrice(tour.basePriceCents, tour.currency)} por persona</div>
+                        </div>
+                        <div className="grid w-full gap-3 sm:w-auto sm:min-w-[240px]">
+                          <Button asChild className="w-full rounded-full px-6">
+                            <a href={buildReserveHref(tour.slug)}>Reservar <ArrowRight className="ml-2 h-4 w-4" /></a>
+                          </Button>
+                          <Button asChild variant="outline" className="w-full rounded-full px-6 bg-white">
+                            <a href={buildDetailsHref(tour.slug)}>Más info</a>
+                          </Button>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </article>
@@ -127,64 +143,38 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="tours" className="container py-8 md:py-14">
-          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <div>
-              <span className="inline-flex rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-sky-800">
-                Tours disponibles
-              </span>
-              <h2 className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">Elige si quieres reservar ya o explorar cada recorrido con calma.</h2>
+        <section className="container py-8 md:py-14">
+          <div className="grid gap-6 rounded-[2.4rem] border border-black/5 bg-white/95 p-6 shadow-[0_24px_80px_rgba(15,23,42,0.08)] md:p-8 lg:grid-cols-[0.92fr_1.08fr] lg:items-center">
+            <div className="overflow-hidden rounded-[1.8rem] border border-black/5 bg-slate-100 shadow-sm">
+              <img
+                src={MARIA_OLGA_PHOTO_URL}
+                alt="María Olga en Boston"
+                className="aspect-[4/3] w-full object-cover"
+                loading="lazy"
+              />
             </div>
-            <p className="max-w-2xl text-slate-600">
-              Cada ficha separa dos caminos: <strong>Reservar</strong> te lleva directo al calendario y <strong>Más info</strong> abre la descripción, las fotos y el detalle del recorrido.
-            </p>
-          </div>
-
-          <div className="mt-8 grid gap-6 xl:grid-cols-2">
-            {featuredTours.map(tour => (
-              <article key={tour.id} className="grid gap-4 overflow-hidden rounded-[2rem] border border-black/5 bg-white p-4 shadow-[0_22px_70px_rgba(15,23,42,0.08)] md:grid-cols-[0.9fr_1.1fr] md:gap-6 md:p-5">
-                <img
-                  src={tour.heroImageUrl}
-                  alt={tour.name}
-                  className="h-64 w-full rounded-[1.5rem] object-cover sm:h-72 md:h-full md:min-h-72"
-                />
-                <div className="relative z-10 flex flex-col justify-between gap-5 rounded-[1.5rem] bg-white p-1 sm:p-2 md:rounded-none md:bg-transparent md:p-0">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-slate-700">
-                        {tour.slug === "visita-guiada-mit" ? "Campus e innovación" : "Historia y ciudad"}
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-amber-800">
-                        <Star className="h-3.5 w-3.5 fill-current" /> {tour.reviewCount > 0 ? `${tour.ratingText} · ${tour.reviewCount}` : "Sin reseñas"}
-                      </span>
-                    </div>
-                    <h3 className="mt-4 text-[1.9rem] font-semibold leading-tight text-slate-950 sm:text-3xl">{tour.name}</h3>
-                    <p className="mt-4 text-[0.98rem] leading-7 text-slate-600 sm:text-base sm:leading-8">{tour.shortDescription}</p>
-                  </div>
-                  <ul className="grid gap-3 text-sm text-slate-600 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
-                    {tour.highlights.slice(0, 4).map((item: string) => (
-                      <li key={item} className="rounded-2xl bg-slate-50 px-4 py-3">{item}</li>
-                    ))}
-                  </ul>
-                  <div className="border-t border-slate-100 pt-4">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        <p className="text-sm uppercase tracking-[0.16em] text-slate-400">Precio base</p>
-                        <p className="mt-1 text-2xl font-semibold text-slate-950">{formatPrice(tour.basePriceCents, tour.currency)}</p>
-                      </div>
-                      <div className="grid w-full gap-3 sm:w-auto sm:min-w-[240px]">
-                        <Button asChild className="w-full rounded-full px-6">
-                          <a href={buildReserveHref(tour.slug)}>Reservar <ArrowRight className="ml-2 h-4 w-4" /></a>
-                        </Button>
-                        <Button asChild variant="outline" className="w-full rounded-full px-6 bg-white">
-                          <a href={buildDetailsHref(tour.slug)}>Más info</a>
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            ))}
+            <div>
+              <span className="inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-amber-800">
+                Conoce a María Olga
+              </span>
+              <h2 className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">
+                La guía que convierte Boston, Cambridge y MIT en una experiencia cercana y memorable.
+              </h2>
+              <p className="mt-4 max-w-3xl text-lg leading-8 text-slate-600">
+                María Olga Isaza lleva más de 25 años viviendo en Boston y comparte la ciudad con historia, humor, contexto local y una mirada muy humana, adaptando cada recorrido al ritmo y las curiosidades del grupo.
+              </p>
+              <p className="mt-4 max-w-3xl text-base leading-8 text-slate-600">
+                Si quieres conocer mejor su trayectoria o prefieres escribirle directamente antes de reservar, puedes visitar la página completa sobre ella o contactarla en <span className="font-medium text-slate-900">{CONTACT_EMAIL}</span>.
+              </p>
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <Button asChild className="rounded-full px-7">
+                  <a href="/sobre-nosotros">Conocer a María Olga <ArrowRight className="ml-2 h-4 w-4" /></a>
+                </Button>
+                <Button asChild variant="outline" className="rounded-full bg-white px-7">
+                  <a href={`mailto:${CONTACT_EMAIL}`}>Escribir a María Olga</a>
+                </Button>
+              </div>
+            </div>
           </div>
         </section>
 

@@ -85,7 +85,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("homepage hero layout", () => {
+describe("homepage landing layout", () => {
   globalThis.React = React;
 
   it("keeps the main hero title centered and removes the extra hero actions and support blocks", async () => {
@@ -104,14 +104,13 @@ describe("homepage hero layout", () => {
     expect(heading.className).toContain("text-center");
     expect(screen.queryByRole("link", { name: /Reservar ahora/i })).toBeNull();
     expect(screen.queryByRole("link", { name: /Más info de los tours/i })).toBeNull();
-    expect(screen.queryByRole("link", { name: /Conocer a María Olga/i })).toBeNull();
     expect(screen.queryByText("Dos tours iniciales")).toBeNull();
     expect(screen.queryByText("Pago seguro")).toBeNull();
     expect(screen.queryByText("Política clara")).toBeNull();
     expect(screen.queryByText(/Reserva en línea el tour guiado del MIT/i)).toBeNull();
   });
 
-  it("shows the MIT and Boston tour cards directly under the hero title", async () => {
+  it("shows the MIT and Boston tour cards in the merged landing section and adds a María Olga introduction below", async () => {
     mockSharedUi();
     mockHomeData();
 
@@ -119,9 +118,15 @@ describe("homepage hero layout", () => {
 
     render(React.createElement(Home));
 
-    expect(screen.getAllByText(/Visita guiada por el MIT/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Visita guiada por Boston/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("link", { name: /^Reservar$/i }).length).toBeGreaterThanOrEqual(2);
-    expect(screen.getAllByRole("link", { name: /^Más info$/i }).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByRole("heading", { level: 2, name: /Visita guiada por el MIT/i })).not.toBeNull();
+    expect(screen.getByRole("heading", { level: 2, name: /Visita guiada por Boston/i })).not.toBeNull();
+    expect(screen.getAllByRole("link", { name: /^Reservar$/i }).length).toBe(2);
+    expect(screen.getAllByRole("link", { name: /^Más info$/i }).length).toBe(2);
+    expect(screen.queryByText(/Elige si quieres reservar ya o explorar cada recorrido con calma\./i)).toBeNull();
+    expect(screen.getByText(/Conoce a María Olga/i)).not.toBeNull();
+    expect(screen.getByRole("heading", { level: 2, name: /La guía que convierte Boston, Cambridge y MIT en una experiencia cercana y memorable\./i })).not.toBeNull();
+    expect(screen.getByRole("img", { name: /María Olga en Boston/i }).getAttribute("src")).toBe("/manus-storage/maria-olga-about_f520718a.jpg");
+    expect(screen.getByRole("link", { name: /Conocer a María Olga/i }).getAttribute("href")).toBe("/sobre-nosotros");
+    expect(screen.getByRole("link", { name: /Escribir a María Olga/i }).getAttribute("href")).toBe("mailto:moisaza@gmail.com");
   });
 });
