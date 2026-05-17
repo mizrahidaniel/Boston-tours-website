@@ -656,7 +656,7 @@ export default function TourPage({ slug }: { slug: string }) {
                     : `Prepara tu grupo antes de elegir horario. Admitimos hasta ${MAX_BOOKING_ATTENDEES} asistentes por reserva online.`}
                 </p>
                 <p className="mt-2 text-xs leading-5 text-slate-500">
-                  Bebés de 5 años o menos entran gratis y la tarifa infantil se aplica de 5 a 17 años.
+                  Bebés de 5 años o menos entran gratis y la tarifa infantil se aplica de 6 a 17 años.
                 </p>
                 <p className="mt-2 text-xs leading-5 text-slate-500">
                   Si necesitas un recorrido privado, un tour de día completo o un cobro especial, también podemos prepararlo desde administración con un enlace de pago independiente.

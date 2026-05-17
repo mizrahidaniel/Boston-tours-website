@@ -184,8 +184,8 @@ describe("verified reviews UI", () => {
     expect(screen.getByText(/^2 h 45 min$/i)).not.toBeNull();
     expect(screen.getByText(/Horario habitual: 9:45–12:30/i)).not.toBeNull();
     expect(screen.getByText(/5 años o menos · Gratis/i)).not.toBeNull();
-    expect(screen.getByText(/5 a 17 años · 50% del precio/i)).not.toBeNull();
-    expect(screen.getByText(/niños de 5 a 17 años al 50% y bebés de 5 años o menos gratis/i)).not.toBeNull();
+    expect(screen.getByText(/6 a 17 años · 50% del precio/i)).not.toBeNull();
+    expect(screen.getByText(/niños de 6 a 17 años al 50% y bebés de 5 años o menos gratis/i)).not.toBeNull();
   });
 
   it("shows review availability and existing review state in the account page", async () => {

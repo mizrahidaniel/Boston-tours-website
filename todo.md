@@ -165,3 +165,5 @@
 - [x] Ajustar la regla de edades para que bebés sea hasta 5 años inclusive y el texto de gratuidad refleje que 5 años o menos es gratis.
 - [x] Ajustar la categoría infantil para que niños cubra de 5 a 17 años en las superficies y validaciones correspondientes.
 - [x] Añadir o ajustar pruebas para cubrir la visualización de horarios y las reglas de edades actualizadas en las superficies informativas y de reserva.
+- [x] Corregir la categoría infantil para que niños sea de 6 a 17 años, manteniendo bebés gratis hasta los 5 años inclusive en todas las superficies públicas y de reserva.
+- [x] Ajustar las pruebas que cubren las reglas de edades para reflejar que niños es de 6 a 17 años.

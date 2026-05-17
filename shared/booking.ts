@@ -8,9 +8,9 @@ export const MAX_BOOKING_ATTENDEES = 25;
 export const MIN_PARTICIPANTS_NOTICE =
   "Nota: Si el número de participantes registrados es inferior a 3, nos reservamos el derecho de cancelar la salida.";
 export const BABY_BOOKING_DESCRIPTION = "5 años o menos · Gratis";
-export const CHILD_BOOKING_DESCRIPTION = "5 a 17 años · 50% del precio";
+export const CHILD_BOOKING_DESCRIPTION = "6 a 17 años · 50% del precio";
 export const BOOKING_AGE_SUMMARY =
-  "Adultos a tarifa completa, niños de 5 a 17 años al 50% y bebés de 5 años o menos gratis.";
+  "Adultos a tarifa completa, niños de 6 a 17 años al 50% y bebés de 5 años o menos gratis.";
 
 function toSafeCount(value: number | null | undefined) {
   if (!Number.isFinite(value)) return 0;
