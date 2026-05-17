@@ -102,8 +102,7 @@ describe("homepage landing layout", () => {
     });
 
     expect(heading.className).toContain("text-center");
-    expect(heading.className).toContain("max-w-4xl");
-    expect(heading.className).toContain("px-3");
+    expect(heading.className).toContain("text-5xl");
     expect(screen.queryByRole("link", { name: /Reservar ahora/i })).toBeNull();
     expect(screen.queryByRole("link", { name: /Más info de los tours/i })).toBeNull();
     expect(screen.queryByText("Dos tours iniciales")).toBeNull();

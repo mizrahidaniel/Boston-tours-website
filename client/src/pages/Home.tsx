@@ -93,7 +93,7 @@ export default function Home() {
               <span className="inline-flex rounded-full bg-white/80 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-700 shadow-sm ring-1 ring-black/5">
                 Tours guiados en español por Boston
               </span>
-              <h1 className="mx-auto mt-6 max-w-4xl px-3 text-center text-[clamp(3rem,12vw,5rem)] font-semibold tracking-tight text-slate-950 md:px-0 md:text-7xl">
+              <h1 className="mt-6 text-center text-5xl font-semibold tracking-tight text-slate-950 md:text-7xl">
                 Descubre Boston con recorridos pensados para viajeros hispanohablantes.
               </h1>
             </div>

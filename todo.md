@@ -151,3 +151,4 @@
 - [x] Extender la generación de salidas para que la disponibilidad pública no se corte en junio y cubra al menos hasta diciembre.
 - [x] Ajustar los márgenes y/o ancho efectivo del texto en móvil para que la portada no quede pegada a los bordes.
 - [x] Convertir el teléfono de contacto visible en un acceso directo a WhatsApp donde corresponda.
+- [x] Revertir los cambios más recientes del título principal del hero para mantenerlo centrado, pero sin los últimos ajustes extra de la barra/tipografía del título.
