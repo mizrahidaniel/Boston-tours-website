@@ -102,6 +102,8 @@ describe("homepage landing layout", () => {
     });
 
     expect(heading.className).toContain("text-center");
+    expect(heading.className).toContain("max-w-4xl");
+    expect(heading.className).toContain("px-3");
     expect(screen.queryByRole("link", { name: /Reservar ahora/i })).toBeNull();
     expect(screen.queryByRole("link", { name: /Más info de los tours/i })).toBeNull();
     expect(screen.queryByText("Dos tours iniciales")).toBeNull();
@@ -128,5 +130,6 @@ describe("homepage landing layout", () => {
     expect(screen.getByRole("img", { name: /María Olga en Boston/i }).getAttribute("src")).toBe("/manus-storage/maria-olga-about_f520718a.jpg");
     expect(screen.getByRole("link", { name: /Conocer a María Olga/i }).getAttribute("href")).toBe("/sobre-nosotros");
     expect(screen.getByRole("link", { name: /Escribir a María Olga/i }).getAttribute("href")).toBe("mailto:moisaza@gmail.com");
+    expect(screen.getByRole("link", { name: /WhatsApp/i }).getAttribute("href")).toBe("https://wa.me/16179013685");
   });
 });

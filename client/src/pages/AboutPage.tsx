@@ -13,7 +13,12 @@ import {
   Train,
   University,
 } from "lucide-react";
-import { BRAND_FACEBOOK_URL, BRAND_INSTAGRAM_URL } from "../../../shared/brand";
+import {
+  BRAND_CONTACT_PHONE_DISPLAY,
+  BRAND_CONTACT_WHATSAPP_LINK,
+  BRAND_FACEBOOK_URL,
+  BRAND_INSTAGRAM_URL,
+} from "../../../shared/brand";
 
 const CONTACT_EMAIL = "moisaza@gmail.com";
 const MARIA_OLGA_PHOTO_URL = "/manus-storage/maria-olga-about_f520718a.jpg";
@@ -81,6 +86,11 @@ export default function AboutPage() {
                   </a>
                 </Button>
                 <Button asChild variant="outline" size="lg" className="rounded-full bg-white/75 px-7">
+                  <a href={BRAND_CONTACT_WHATSAPP_LINK} target="_blank" rel="noreferrer">
+                    WhatsApp {BRAND_CONTACT_PHONE_DISPLAY}
+                  </a>
+                </Button>
+                <Button asChild variant="outline" size="lg" className="rounded-full bg-white/75 px-7">
                   <a href="/">
                     Ver tours disponibles
                     <ArrowRight className="ml-2 h-4 w-4" />
@@ -114,23 +124,34 @@ export default function AboutPage() {
                 <span className="truncate">{CONTACT_EMAIL}</span>
                 <Mail className="ml-3 h-4 w-4 shrink-0" />
               </a>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="mt-4 grid gap-3">
                 <a
-                  href={BRAND_FACEBOOK_URL}
+                  href={BRAND_CONTACT_WHATSAPP_LINK}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center justify-center gap-2 rounded-[1.2rem] border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                  className="flex items-center justify-between rounded-[1.2rem] border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900 transition hover:border-emerald-300 hover:bg-emerald-100"
                 >
-                  <Facebook className="h-4 w-4" /> Facebook
+                  <span>WhatsApp · {BRAND_CONTACT_PHONE_DISPLAY}</span>
+                  <MessageSquareText className="ml-3 h-4 w-4 shrink-0" />
                 </a>
-                <a
-                  href={BRAND_INSTAGRAM_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center justify-center gap-2 rounded-[1.2rem] border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
-                >
-                  <Instagram className="h-4 w-4" /> Instagram
-                </a>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <a
+                    href={BRAND_FACEBOOK_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center justify-center gap-2 rounded-[1.2rem] border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                  >
+                    <Facebook className="h-4 w-4" /> Facebook
+                  </a>
+                  <a
+                    href={BRAND_INSTAGRAM_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center justify-center gap-2 rounded-[1.2rem] border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                  >
+                    <Instagram className="h-4 w-4" /> Instagram
+                  </a>
+                </div>
               </div>
             </aside>
           </div>

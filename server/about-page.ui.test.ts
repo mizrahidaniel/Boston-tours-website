@@ -160,6 +160,7 @@ describe("about page experience", () => {
     expect(screen.getAllByText(/Contacto/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/moisaza@gmail.com/i).length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: /Escribir a María Olga/i }).getAttribute("href")).toBe("mailto:moisaza@gmail.com");
+    expect(screen.getAllByRole("link", { name: /WhatsApp/i })[0]?.getAttribute("href")).toBe("https://wa.me/16179013685");
     expect(screen.getByRole("link", { name: /Facebook/i }).getAttribute("href")).toBe("https://www.facebook.com/bostonurbantours");
     expect(screen.getByRole("link", { name: /Instagram/i }).getAttribute("href")).toBe("https://www.instagram.com/bostonurbantours/");
   });

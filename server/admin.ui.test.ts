@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from "react";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = React.createElement;
 
@@ -291,6 +291,8 @@ import AdminPage from "../client/src/pages/AdminPage";
 describe("AdminPage redesigned workflow", () => {
   beforeEach(() => {
     cleanup();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-04-15T12:00:00.000Z"));
     vi.clearAllMocks();
     renderedCalendarProps.length = 0;
     adminDashboardData.sessions.splice(
@@ -335,6 +337,10 @@ describe("AdminPage redesigned workflow", () => {
       url: "https://checkout.stripe.com/c/pay/cs_test_custom",
       paymentReference: "cs_test_custom",
     });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("passes distinct sidebar destinations and persistent return links to the layout", () => {

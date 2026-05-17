@@ -139,3 +139,15 @@
 - [x] Reorganizar la portada para que justo debajo del texto del título solo aparezcan las tarjetas de los tours MIT y Boston.
 - [x] Consolidate the now-redundant homepage tours section into a single merged presentation that keeps only the necessary booking and tour-exploration information.
 - [x] Add a dedicated homepage section below the merged tours area that introduces María Olga and links visitors toward learning more about her.
+- [ ] Evaluar el cambio de email público y operativo desde `moisaza@gmail.com` a `adm@bostonurbantours.com`, distinguiendo qué parte requiere configuración del dominio/correo y qué parte puede implementarse en el sitio.
+- [x] Corregir el calendario del panel admin para que no marque con puntos azules los días con tours ya pasados.
+- [x] Revisar por qué las fechas publicadas de tours solo llegan hasta junio y definir cómo extenderlas hasta diciembre.
+- [x] Mejorar los márgenes laterales de la experiencia móvil para que el texto no ocupe visualmente todo el ancho de la pantalla.
+- [ ] Evaluar una alternativa al enlace `mailto:` para escribir a María Olga sin depender de Gmail o del cliente de correo local.
+- [x] Valorar convertir el teléfono de contacto en un enlace directo a WhatsApp.
+- [ ] Definir cómo funcionaría adjuntar fotos de clientes a sus opiniones y si conviene implementarlo en la versión actual.
+- [x] Implementar el lote aprobado de correcciones sin cambiar todavía el email público del sitio.
+- [x] Ocultar en el calendario del panel admin los puntos azules de días con tours ya pasados.
+- [x] Extender la generación de salidas para que la disponibilidad pública no se corte en junio y cubra al menos hasta diciembre.
+- [x] Ajustar los márgenes y/o ancho efectivo del texto en móvil para que la portada no quede pegada a los bordes.
+- [x] Convertir el teléfono de contacto visible en un acceso directo a WhatsApp donde corresponda.

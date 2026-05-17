@@ -218,6 +218,7 @@ export function buildAdminCalendarModel(input: {
   tours: AdminCalendarTour[];
   selectedDateKey?: string | null;
   selectedSessionId?: number | null;
+  nowMs?: number;
 }) {
   const tourById = new Map(input.tours.map(tour => [tour.id, tour]));
   const bookingsBySessionId = new Map<number, AdminCalendarBooking[]>();
@@ -228,8 +229,10 @@ export function buildAdminCalendarModel(input: {
     bookingsBySessionId.set(booking.booking.sessionId, sessionBookings);
   }
 
+  const todayDateKey = toAdminDateKey(input.nowMs ?? Date.now());
+
   const upcomingEvents = [...input.sessions]
-    .filter(session => session.status !== "completed")
+    .filter(session => session.status !== "completed" && toAdminDateKey(session.startsAtUtcMs) >= todayDateKey)
     .sort((left, right) => left.startsAtUtcMs - right.startsAtUtcMs)
     .map(session => {
       const tour = tourById.get(session.tourId);

@@ -77,4 +77,14 @@ describe("recurring schedule generation", () => {
     expect(sessions.map((session) => isoDate(session.startsAtUtcMs))).not.toContain("2026-04-18");
     expect(sessions.map((session) => isoDate(session.startsAtUtcMs))).toContain("2026-04-17");
   });
+
+  it("uses a long enough default horizon to keep departures available through December", () => {
+    const sessions = buildRecurringSessions({
+      tourId: 1,
+      template: RECURRING_TOUR_TEMPLATES["visita-guiada-mit"],
+      nowMs: Date.UTC(2026, 4, 15, 12, 0, 0),
+    });
+
+    expect(sessions.some((session) => isoDate(session.startsAtUtcMs).startsWith("2026-12-"))).toBe(true);
+  });
 });

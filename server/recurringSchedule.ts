@@ -3,7 +3,7 @@ import type { InsertTourSession } from "../drizzle/schema";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
 
-export const DEFAULT_RECURRING_LOOKAHEAD_DAYS = 56;
+export const DEFAULT_RECURRING_LOOKAHEAD_DAYS = 240;
 
 export type WeeklyRecurringTemplate = {
   daysOfWeek: number[];

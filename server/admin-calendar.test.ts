@@ -37,6 +37,7 @@ describe("admin calendar view model", () => {
           priceOverrideCents: null,
         },
       ],
+      nowMs: Date.UTC(2026, 3, 1, 12, 0, 0),
       bookings: [
         {
           booking: {
@@ -162,6 +163,7 @@ describe("admin calendar view model", () => {
         },
       ],
       bookings: [],
+      nowMs: Date.UTC(2026, 3, 1, 12, 0, 0),
       selectedDateKey: toAdminDateKey(secondSessionStart),
       selectedSessionId: 202,
     });
@@ -196,6 +198,7 @@ describe("admin calendar view model", () => {
           priceOverrideCents: null,
         },
       ],
+      nowMs: Date.UTC(2026, 4, 1, 12, 0, 0),
       bookings: [
         {
           booking: {
@@ -232,6 +235,48 @@ describe("admin calendar view model", () => {
     });
   });
 
+  it("filters out already passed days from the admin markers and default selection", () => {
+    const pastStart = new Date("2026-04-10T13:00:00.000Z").getTime();
+    const futureStart = new Date("2026-04-16T13:00:00.000Z").getTime();
+
+    const model = buildAdminCalendarModel({
+      tours: [{ id: 1, name: "Visita guiada por Boston", meetingPoint: "Boston Common" }],
+      sessions: [
+        {
+          id: 110,
+          tourId: 1,
+          startsAtUtcMs: pastStart,
+          endsAtUtcMs: pastStart + 60 * 60 * 1000,
+          maxAttendees: 18,
+          bookedAttendees: 4,
+          status: "scheduled",
+          meetingPointOverride: null,
+          cancelReason: null,
+          priceOverrideCents: null,
+        },
+        {
+          id: 111,
+          tourId: 1,
+          startsAtUtcMs: futureStart,
+          endsAtUtcMs: futureStart + 60 * 60 * 1000,
+          maxAttendees: 18,
+          bookedAttendees: 2,
+          status: "scheduled",
+          meetingPointOverride: null,
+          cancelReason: null,
+          priceOverrideCents: null,
+        },
+      ],
+      bookings: [],
+      nowMs: Date.UTC(2026, 3, 15, 12, 0, 0),
+    });
+
+    expect(model.days).toHaveLength(1);
+    expect(model.days[0]?.dateKey).toBe(toAdminDateKey(futureStart));
+    expect(model.selectedDateKey).toBe(toAdminDateKey(futureStart));
+    expect(model.selectedSessionId).toBe(111);
+  });
+
   it("keeps an explicitly selected empty date instead of silently falling back to the first scheduled day", () => {
     const startsAt = new Date("2026-05-02T14:00:00.000Z").getTime();
 
@@ -252,6 +297,7 @@ describe("admin calendar view model", () => {
         },
       ],
       bookings: [],
+      nowMs: Date.UTC(2026, 4, 1, 12, 0, 0),
       selectedDateKey: "2099-01-01",
       selectedSessionId: 999999,
     });

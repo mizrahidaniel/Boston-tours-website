@@ -18,7 +18,12 @@ import {
   Star,
   Users,
 } from "lucide-react";
-import { BRAND_FACEBOOK_URL, BRAND_INSTAGRAM_URL } from "../../../shared/brand";
+import {
+  BRAND_CONTACT_PHONE_DISPLAY,
+  BRAND_CONTACT_WHATSAPP_LINK,
+  BRAND_FACEBOOK_URL,
+  BRAND_INSTAGRAM_URL,
+} from "../../../shared/brand";
 
 const CONTACT_EMAIL = "moisaza@gmail.com";
 const MARIA_OLGA_PHOTO_URL = "/manus-storage/maria-olga-about_f520718a.jpg";
@@ -88,7 +93,7 @@ export default function Home() {
               <span className="inline-flex rounded-full bg-white/80 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-700 shadow-sm ring-1 ring-black/5">
                 Tours guiados en español por Boston
               </span>
-              <h1 className="mt-6 text-center text-5xl font-semibold tracking-tight text-slate-950 md:text-7xl">
+              <h1 className="mx-auto mt-6 max-w-4xl px-3 text-center text-[clamp(3rem,12vw,5rem)] font-semibold tracking-tight text-slate-950 md:px-0 md:text-7xl">
                 Descubre Boston con recorridos pensados para viajeros hispanohablantes.
               </h1>
             </div>
@@ -172,6 +177,9 @@ export default function Home() {
                 </Button>
                 <Button asChild variant="outline" className="rounded-full bg-white px-7">
                   <a href={`mailto:${CONTACT_EMAIL}`}>Escribir a María Olga</a>
+                </Button>
+                <Button asChild variant="outline" className="rounded-full bg-white px-7">
+                  <a href={BRAND_CONTACT_WHATSAPP_LINK} target="_blank" rel="noreferrer">WhatsApp {BRAND_CONTACT_PHONE_DISPLAY}</a>
                 </Button>
               </div>
             </div>
