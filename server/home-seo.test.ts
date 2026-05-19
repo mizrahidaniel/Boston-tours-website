@@ -36,6 +36,8 @@ describe("SEO helpers", () => {
     expect(document.querySelector('meta[name="twitter:card"]')?.getAttribute("content")).toBe("summary");
     expect(HOME_KEYWORDS).toContain("tours en Boston");
     expect(HOME_KEYWORDS).toContain("tour del MIT en español");
+    expect(HOME_DESCRIPTION).toContain("a pie");
+    expect(HOME_KEYWORDS).toContain("walking tours en Boston");
   });
 
   it("builds route-specific metadata for a tour detail page", () => {
@@ -60,8 +62,14 @@ describe("SEO helpers", () => {
     expect(document.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe(
       "https://bostontour-gymiweva.manus.space/tour/visita-guiada-mit",
     );
+    expect(document.querySelector('meta[name="description"]')?.getAttribute("content")).toContain(
+      "recorrido a pie",
+    );
     expect(document.querySelector('meta[name="keywords"]')?.getAttribute("content")).toContain(
       "tour del MIT en español",
+    );
+    expect(document.querySelector('meta[name="keywords"]')?.getAttribute("content")).toContain(
+      "tour a pie en Boston",
     );
     expect(document.querySelector('meta[property="og:url"]')?.getAttribute("content")).toBe(
       "https://bostontour-gymiweva.manus.space/tour/visita-guiada-mit",

@@ -37,8 +37,8 @@ function mockHomeData() {
                 id: 1,
                 slug: "visita-guiada-mit",
                 name: "Visita guiada por el MIT",
-                shortDescription: "Recorre en español el campus del MIT.",
-                fullDescription: "Recorre en español el campus del MIT.",
+                shortDescription: "Recorre a pie en español el campus del MIT.",
+                fullDescription: "Recorre a pie en español el campus del MIT.",
                 heroImageUrl: "https://example.com/mit.jpg",
                 meetingPoint: "Kendall/MIT",
                 durationMinutes: 90,
@@ -52,8 +52,8 @@ function mockHomeData() {
                 id: 2,
                 slug: "visita-guiada-boston",
                 name: "Visita guiada por Boston",
-                shortDescription: "Descubre la historia esencial de Boston.",
-                fullDescription: "Descubre la historia esencial de Boston.",
+                shortDescription: "Descubre a pie la historia esencial de Boston.",
+                fullDescription: "Descubre a pie la historia esencial de Boston.",
                 heroImageUrl: "https://example.com/boston.jpg",
                 meetingPoint: "Boston Common",
                 durationMinutes: 150,
@@ -98,7 +98,7 @@ describe("homepage landing layout", () => {
 
     const heading = screen.getByRole("heading", {
       level: 1,
-      name: /Descubre Boston con recorridos pensados para viajeros hispanohablantes\./i,
+      name: /Descubre Boston a pie con recorridos pensados para viajeros hispanohablantes\./i,
     });
 
     expect(heading.className).toContain("text-center");
@@ -108,6 +108,7 @@ describe("homepage landing layout", () => {
     expect(screen.queryByText("Dos tours iniciales")).toBeNull();
     expect(screen.queryByText("Pago seguro")).toBeNull();
     expect(screen.queryByText("Política clara")).toBeNull();
+    expect(screen.getByText(/Recorridos guiados a pie en español por Boston/i)).not.toBeNull();
     expect(screen.queryByText(/Reserva en línea el tour guiado del MIT/i)).toBeNull();
   });
 
@@ -121,6 +122,8 @@ describe("homepage landing layout", () => {
 
     expect(screen.getByRole("heading", { level: 2, name: /Visita guiada por el MIT/i })).not.toBeNull();
     expect(screen.getByRole("heading", { level: 2, name: /Visita guiada por Boston/i })).not.toBeNull();
+    expect(screen.getByText(/Recorre a pie en español el campus del MIT\./i)).not.toBeNull();
+    expect(screen.getByText(/Descubre a pie la historia esencial de Boston\./i)).not.toBeNull();
     expect(screen.getByText(/3:00–4:30 · 1 h 30 min/i)).not.toBeNull();
     expect(screen.getByText(/9:45–12:30 · 2 h 45 min/i)).not.toBeNull();
     expect(screen.getAllByRole("link", { name: /^Reservar$/i }).length).toBe(2);

@@ -24,7 +24,7 @@ const DEFAULT_SITE_ORIGIN = "https://bostonurbantours.com";
 
 export const HOME_TITLE = "Tours en Boston en español | Boston Urban Tours";
 export const HOME_DESCRIPTION =
-  "Boston Urban Tours ofrece tours en Boston y visitas guiadas en español por el MIT y el centro histórico, con fechas semanales, reservas online y pago seguro.";
+  "Boston Urban Tours ofrece tours guiados a pie en Boston y visitas en español por el MIT y el centro histórico, con fechas semanales, reservas online y pago seguro.";
 export const HOME_KEYWORDS = [
   "tours en Boston",
   "visitas guiadas en Boston",
@@ -32,6 +32,8 @@ export const HOME_KEYWORDS = [
   "Boston en español",
   "reservar tours en Boston",
   "visitas guiadas MIT",
+  "walking tours en Boston",
+  "tours a pie en Boston",
 ].join(", ");
 
 function resolveUrl(path: string | undefined, doc: Document) {
@@ -123,12 +125,13 @@ export function applyHomeSeo(doc: Document = document) {
 
 export function buildTourSeo(tour: TourSeoInput) {
   const title = `${tour.name} | Boston Urban Tours`;
-  const description = `Reserva ${tour.name.toLowerCase()} con guía en español. Consulta fechas semanales, punto de encuentro en ${tour.meetingPoint} y pago seguro en Boston Urban Tours.`;
+  const description = `Reserva ${tour.name.toLowerCase()}, un recorrido a pie con guía en español. Consulta fechas semanales, punto de encuentro en ${tour.meetingPoint} y pago seguro en Boston Urban Tours.`;
   const keywords = [
     tour.name,
     `${tour.name} en Boston`,
     "tour en español en Boston",
     "reservar tour en Boston",
+    "tour a pie en Boston",
     tour.slug.includes("mit") ? "tour del MIT en español" : "visita guiada por Boston",
   ].join(", ");
 

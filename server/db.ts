@@ -47,7 +47,7 @@ const seededTours: SeededTour[] = [
     slug: "visita-guiada-mit",
     name: "Visita guiada por el MIT",
     shortDescription:
-      "Recorre en español el campus del MIT, desde Kendall/MIT hasta el Media Lab, y descubre arquitectura icónica, tradiciones e innovación.",
+      "Recorre a pie en español el campus del MIT, desde Kendall/MIT hasta el Media Lab, y descubre arquitectura icónica, tradiciones e innovación.",
     fullDescription:
       "Adéntrate en una de las universidades más prestigiosas del mundo con un recorrido a pie por el MIT. La visita comienza en Kendall/MIT y avanza por el Centro Stata y sus torres Gates y Dreyfoos, el Great Dome inspirado en el Panteón de Roma, Killian Court, el Lobby 7 o Corredor Infinito de 251 metros, la Capilla del MIT, el Auditorio Kresge y el MIT Media Lab, donde concluiremos tras una experiencia de una hora y media centrada en la historia, la arquitectura y la innovación del campus.",
     heroImageUrl:
@@ -120,7 +120,7 @@ const seededTours: SeededTour[] = [
     slug: "visita-guiada-boston",
     name: "Visita guiada por Boston",
     shortDescription:
-      "Descubre en español monumentos, barrios históricos y rincones esenciales de Boston desde la Biblioteca Pública hasta Quincy Market.",
+      "Descubre a pie en español monumentos, barrios históricos y rincones esenciales de Boston desde la Biblioteca Pública hasta Quincy Market.",
     fullDescription:
       "Conoce la capital de Massachusetts en un recorrido a pie por sus escenarios más emblemáticos. Empezaremos en la Biblioteca Pública de Boston y Copley Square, donde repasaremos el impacto del atentado de la maratón de 2013. Después pasearemos por Commonwealth Avenue y el Jardín Público de Boston, con su lago central y la isla Duck, antes de adentrarnos en Beacon Hill y sus casas de ladrillo rojo. La ruta continúa por el Freedom Trail, la Casa del Estado de Massachusetts y la Old South Meeting House, y culmina en Quincy Market y Faneuil Hall tras dos horas y media de historia, arquitectura y vida de barrio.",
     heroImageUrl:

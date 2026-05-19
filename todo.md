@@ -169,3 +169,5 @@
 - [x] Ajustar las pruebas que cubren las reglas de edades para reflejar que niños es de 6 a 17 años.
 - [x] Incluir en el email de notificación de nuevas reservas enviado a `moisaza@gmail.com` el teléfono del viajero con enlace automático directo a WhatsApp.
 - [x] Ajustar las pruebas del flujo de email de reserva para verificar que el teléfono aparece y que el enlace de WhatsApp se genera correctamente.
+- [x] Actualizar el copy público relevante para dejar claro que las experiencias ofrecidas son walking tours.
+- [x] Añadir o ajustar pruebas para validar que las superficies públicas clave comuniquen claramente que los tours son walking tours.
