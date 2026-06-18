@@ -171,3 +171,4 @@
 - [x] Ajustar las pruebas del flujo de email de reserva para verificar que el teléfono aparece y que el enlace de WhatsApp se genera correctamente.
 - [x] Actualizar el copy público relevante para dejar claro que las experiencias ofrecidas son walking tours.
 - [x] Añadir o ajustar pruebas para validar que las superficies públicas clave comuniquen claramente que los tours son walking tours.
+- [x] Añadir un README del proyecto que explique qué hace el sitio, cómo está estructurado y cómo funcionan sus flujos principales.
